@@ -35,6 +35,12 @@ async function main() {
   }
   type Doc = Record<string, unknown> & { id: string };
   const seed = JSON.parse(readFileSync(join(__dirname, '..', '..', 'seed', 'seed.json'), 'utf8')) as Record<string, Doc[]>;
+  if (live) {
+    // Sample customers have realistic addresses that may belong to real people: never let the live site email them.
+    // example.com is reserved (RFC 2606) and cannot receive mail.
+    for (const c of seed.customers ?? []) c.email = `${String(c.email).split('@')[0]}@example.com`;
+    for (const m of seed.messages ?? []) if (m.channel === 'email' && typeof m.to === 'string') m.to = `${m.to.split('@')[0]}@example.com`;
+  }
   const emailOf = new Map((seed.customers ?? []).map(c => [c.id, String(c.email)]));
   const batch = db.batch(); let n = 0;
   for (const [collection, docs] of Object.entries(seed)) {

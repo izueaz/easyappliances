@@ -11,9 +11,10 @@ const ENDPOINT = 'https://api.emailjs.com/api/v1.0/email/send';
 
 export async function sendEmail(input: SendEmailInput): Promise<EmailStatus> {
   if (!emailjs.publicKey || !emailjs.serviceId || !emailjs.templateId) {
-    // Local development without EmailJS: show what would be sent instead of failing the user action.
-    if (import.meta.env.DEV) { console.info('[sendEmail · not configured]', input); return 'skipped'; }
-    throw new ConfigError('EmailJS', ['VITE_EMAILJS_PUBLIC_KEY', 'VITE_EMAILJS_SERVICE_ID', 'VITE_EMAILJS_TEMPLATE_ID']);
+    // Email is optional: never fail a booking/assignment because EmailJS isn't set up. The in-app alert still goes.
+    const missing = new ConfigError('EmailJS', ['VITE_EMAILJS_PUBLIC_KEY', 'VITE_EMAILJS_SERVICE_ID', 'VITE_EMAILJS_TEMPLATE_ID']);
+    if (import.meta.env.DEV) console.info('[sendEmail · not configured]', input); else console.warn(missing.message);
+    return 'skipped';
   }
   try {
     const res = await fetch(ENDPOINT, {
