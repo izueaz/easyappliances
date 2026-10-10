@@ -1,0 +1,16 @@
+{
+  "name": "easy-appliances",
+  "private": true,
+  "engines": { "node": "20" },
+  "scripts": {
+    "emulators": "firebase emulators:start",
+    "seed": "npm --prefix functions run seed",
+    "test:functions": "npm --prefix functions test",
+    "test:rules": "npm --prefix tests test",
+    "deploy:spark": "firebase deploy --only firestore,hosting",
+    "deploy:blaze": "firebase deploy --only firestore,storage,functions,hosting"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.32.1"
+  }
+}
