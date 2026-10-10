@@ -19,7 +19,7 @@ import { askHidden, displayName, ensureProfiles, findUser, requireTarget, roleOf
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); if (i < 0) return undefined; const v = args[i + 1]; return v && !v.startsWith('--') ? v : ''; };
-const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && ['email', 'password', 'name'].includes(args[i - 1].slice(2))));
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && ['email', 'password', 'name', 'password-env'].includes(args[i - 1].slice(2))));
 
 function usage(): never {
   console.error('Usage:\n  npm run user -- create <email> [--name "Full Name"] --emulator|--yes\n  npm run user -- update <old email> [--email <new>] [--password] --emulator|--yes\n  npm run user -- sync --emulator|--yes\n  npm run user -- show <email> --emulator|--yes');
@@ -47,11 +47,16 @@ async function update(oldEmail: string, target: string) {
   if (!u) { console.error(`[${target}] No account for ${oldEmail}.`); process.exit(1); }
   const newEmail = flag('email');
   const pwFlag = flag('password');
-  if (newEmail === undefined && pwFlag === undefined) { console.error('Nothing to change: pass --email <new email> and/or --password.'); process.exit(1); }
+  if (newEmail === undefined && pwFlag === undefined && !flag('password-env')) { console.error('Nothing to change: pass --email <new email> and/or --password.'); process.exit(1); }
   if (newEmail !== undefined && !/^\S+@\S+\.\S+$/.test(newEmail)) { console.error('--email needs a valid email address.'); process.exit(1); }
 
   let password: string | undefined;
-  if (pwFlag !== undefined) {
+  const pwEnv = flag('password-env');
+  if (pwEnv) {
+    // For automated runs: read the password from an environment variable (never on the command line or in output).
+    password = process.env[pwEnv];
+    if (!password) { console.error(`Environment variable ${pwEnv} is empty.`); process.exit(1); }
+  } else if (pwFlag !== undefined) {
     if (pwFlag) { password = pwFlag; console.warn('Warning: a password typed on the command line stays in your shell history. Prefer --password on its own.'); }
     else {
       password = await askHidden(`New password for ${oldEmail}: `);

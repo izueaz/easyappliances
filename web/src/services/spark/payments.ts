@@ -17,7 +17,12 @@ import { notifyUser } from './notify';
 
 /** Emulator-only stand-in for a Payment Link: the app's own /pay/demo page. Never used in production. */
 function linkBase(configured: string, kind: 'repair' | 'shop', amount: number): string {
-  if (configured) return configured;
+  if (configured) {
+    // Safety: only Stripe TEST-mode links (…/test_…) are accepted unless live payments are explicitly allowed.
+    if (!/\/test_/.test(configured) && import.meta.env.VITE_STRIPE_ALLOW_LIVE !== 'true')
+      throw new Error('Payments are paused: the Stripe link is not a test-mode link and live payments are not enabled.');
+    return configured;
+  }
   if (USE_EMULATOR) return `${window.location.origin}/pay/demo?kind=${kind}&amount=${amount}`;
   throw new ConfigError('Stripe', [kind === 'repair' ? 'VITE_STRIPE_LINK_REPAIR' : 'VITE_STRIPE_LINK_SHOP']);
 }

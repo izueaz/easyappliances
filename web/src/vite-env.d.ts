@@ -19,6 +19,8 @@ interface ImportMetaEnv {
   readonly VITE_STRIPE_LINK_REPAIR?: string;
   readonly VITE_STRIPE_LINK_SHOP?: string;
   readonly VITE_STRIPE_PUBLISHABLE_KEY?: string;
+  /** Must be exactly 'true' before a live (non-test) Stripe Payment Link is accepted. Leave unset while in Sandbox. */
+  readonly VITE_STRIPE_ALLOW_LIVE?: string;
 }
 
 interface ImportMeta {
