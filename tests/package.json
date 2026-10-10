@@ -2,10 +2,15 @@
   "name": "easy-appliances-rules-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "firebase emulators:exec --only firestore \"node --test\"" },
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore \"node --test\""
+  },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",
     "firebase": "^10.14.1",
-    "firebase-tools": "^13.29.1"
+    "firebase-tools": "15.32.1"
   }
 }
