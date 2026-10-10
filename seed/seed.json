@@ -1,0 +1,1144 @@
+{
+ "customers": [
+  {
+   "id": "cust-sarah",
+   "name": "Sarah Mitchell",
+   "email": "sarah.m@gmail.com",
+   "phone": "021 555 0198",
+   "address": "24 Ponsonby Rd",
+   "suburb": "Ponsonby",
+   "city": "Auckland",
+   "postcode": "1011",
+   "type": "residential",
+   "since": "2021-03-14",
+   "prefs": {
+    "push": true,
+    "sms": true,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-aroha",
+   "name": "Aroha Wiremu",
+   "email": "aroha.w@xtra.co.nz",
+   "phone": "021 448 2290",
+   "address": "14 Richmond Rd",
+   "suburb": "Grey Lynn",
+   "city": "Auckland",
+   "postcode": "1021",
+   "type": "residential",
+   "since": "2026-10-08",
+   "prefs": {
+    "push": false,
+    "sms": true,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-ben",
+   "name": "Ben Carter",
+   "email": "ben@cartercafe.co.nz",
+   "phone": "022 301 7765",
+   "address": "391 Remuera Rd",
+   "suburb": "Remuera",
+   "city": "Auckland",
+   "postcode": "1050",
+   "type": "commercial",
+   "since": "2022-06-02",
+   "prefs": {
+    "push": true,
+    "sms": true,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-li",
+   "name": "Li Wei",
+   "email": "li.wei@outlook.com",
+   "phone": "021 902 1180",
+   "address": "8 Dominion Rd",
+   "suburb": "Mt Eden",
+   "city": "Auckland",
+   "postcode": "1024",
+   "type": "residential",
+   "since": "2023-01-20",
+   "prefs": {
+    "push": true,
+    "sms": false,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-kiri",
+   "name": "Kiri Ngata",
+   "email": "kiri.ngata@gmail.com",
+   "phone": "027 554 0912",
+   "address": "51 Church St",
+   "suburb": "Onehunga",
+   "city": "Auckland",
+   "postcode": "1061",
+   "type": "residential",
+   "since": "2024-04-11",
+   "prefs": {
+    "push": false,
+    "sms": true,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-tom",
+   "name": "Tom Hughes",
+   "email": "tom.h@parnellrentals.nz",
+   "phone": "021 660 3344",
+   "address": "77 Parnell Rd",
+   "suburb": "Parnell",
+   "city": "Auckland",
+   "postcode": "1052",
+   "type": "commercial",
+   "since": "2020-11-30",
+   "prefs": {
+    "push": true,
+    "sms": true,
+    "email": true
+   }
+  },
+  {
+   "id": "cust-priya",
+   "name": "Priya Kumar",
+   "email": "priya.k@gmail.com",
+   "phone": "021 771 2045",
+   "address": "3 New North Rd",
+   "suburb": "Mt Albert",
+   "city": "Auckland",
+   "postcode": "1025",
+   "type": "residential",
+   "since": "2022-09-05",
+   "prefs": {
+    "push": true,
+    "sms": true,
+    "email": false
+   }
+  },
+  {
+   "id": "cust-jack",
+   "name": "Jack Dunn",
+   "email": "jack.dunn@icloud.com",
+   "phone": "027 210 3391",
+   "address": "19 Gillies Ave",
+   "suburb": "Epsom",
+   "city": "Auckland",
+   "postcode": "1023",
+   "type": "residential",
+   "since": "2025-08-28",
+   "prefs": {
+    "push": false,
+    "sms": true,
+    "email": true
+   }
+  }
+ ],
+ "technicians": [
+  {
+   "id": "tech-james",
+   "name": "James Tane",
+   "initials": "JT",
+   "role": "Senior technician",
+   "years": 8,
+   "zone": "Central",
+   "phone": "021 330 1188",
+   "skills": [
+    "Washers",
+    "Dryers",
+    "Dishwashers"
+   ],
+   "rating": 4.9,
+   "firstFixRate": 0.94,
+   "status": "on_job",
+   "active": true
+  },
+  {
+   "id": "tech-hemi",
+   "name": "Hemi Parata",
+   "initials": "HP",
+   "role": "Technician",
+   "years": 5,
+   "zone": "East",
+   "phone": "021 330 4410",
+   "skills": [
+    "Ovens",
+    "Cooktops",
+    "Washers"
+   ],
+   "rating": 4.8,
+   "firstFixRate": 0.9,
+   "status": "en_route",
+   "active": true
+  },
+  {
+   "id": "tech-sam",
+   "name": "Sam Robinson",
+   "initials": "SR",
+   "role": "Refrigeration specialist",
+   "years": 6,
+   "zone": "South",
+   "phone": "021 330 7720",
+   "skills": [
+    "Fridges",
+    "Freezers",
+    "Heat pumps"
+   ],
+   "rating": 4.7,
+   "firstFixRate": 0.89,
+   "status": "available",
+   "active": true
+  },
+  {
+   "id": "tech-ana",
+   "name": "Ana Lopez",
+   "initials": "AL",
+   "role": "Technician",
+   "years": 2,
+   "zone": "West",
+   "phone": "021 330 9052",
+   "skills": [
+    "Microwaves",
+    "Dishwashers",
+    "Washers"
+   ],
+   "rating": 4.8,
+   "firstFixRate": 0.92,
+   "status": "off",
+   "active": true
+  }
+ ],
+ "jobs": [
+  {
+   "id": "job-1036",
+   "jobNo": "EA-1036",
+   "customerId": "cust-tom",
+   "customerName": "Tom Hughes",
+   "phone": "021 660 3344",
+   "address": "77 Parnell Rd",
+   "suburb": "Parnell",
+   "appliance": "Microwave",
+   "brand": "Panasonic",
+   "model": "NN-ST67JS",
+   "year": 2021,
+   "fault": "No power — display dead, fuse checked.",
+   "errorCode": "",
+   "photoCount": 2,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-06",
+     "window": "3:00 – 5:00 pm"
+    }
+   ],
+   "confirmedSlot": {
+    "date": "2026-10-06",
+    "window": "3:00 – 5:00 pm"
+   },
+   "technicianId": "tech-hemi",
+   "technicianName": "Hemi Parata",
+   "status": "completed",
+   "createdAt": "2026-10-05T10:02:00+13:00",
+   "updatedAt": "2026-10-05T10:02:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-05T10:02:00+13:00",
+     "by": "customer"
+    },
+    {
+     "status": "assigned",
+     "at": "2026-10-05T11:15:00+13:00",
+     "by": "office"
+    },
+    {
+     "status": "in_progress",
+     "at": "2026-10-06T15:10:00+13:00",
+     "by": "tech-hemi"
+    },
+    {
+     "status": "completed",
+     "at": "2026-10-06T16:05:00+13:00",
+     "by": "tech-hemi"
+    }
+   ],
+   "parts": [
+    {
+     "name": "Door interlock switch",
+     "qty": 1,
+     "unit": 38
+    },
+    {
+     "name": "Labour (0.5 h)",
+     "qty": 1,
+     "unit": 25
+    }
+   ],
+   "notes": [],
+   "notify": {
+    "push": true,
+    "sms": true,
+    "email": true
+   },
+   "payment": {
+    "status": "paid",
+    "callOut": 89
+   }
+  },
+  {
+   "id": "job-1039",
+   "jobNo": "EA-1039",
+   "customerId": "cust-kiri",
+   "customerName": "Kiri Ngata",
+   "phone": "027 554 0912",
+   "address": "51 Church St",
+   "suburb": "Onehunga",
+   "appliance": "Fridge",
+   "brand": "Fisher & Paykel",
+   "model": "E402B",
+   "year": 2018,
+   "fault": "Loud clicking from the compressor, fridge warming up.",
+   "errorCode": "",
+   "photoCount": 3,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-08",
+     "window": "9:00 – 11:00 am"
+    }
+   ],
+   "confirmedSlot": {
+    "date": "2026-10-08",
+    "window": "9:00 – 11:00 am"
+   },
+   "technicianId": "tech-sam",
+   "technicianName": "Sam Robinson",
+   "status": "awaiting_parts",
+   "createdAt": "2026-10-04T08:40:00+13:00",
+   "updatedAt": "2026-10-04T08:40:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-04T08:40:00+13:00",
+     "by": "customer"
+    },
+    {
+     "status": "assigned",
+     "at": "2026-10-04T09:05:00+13:00",
+     "by": "office"
+    },
+    {
+     "status": "in_progress",
+     "at": "2026-10-06T09:20:00+13:00",
+     "by": "tech-sam"
+    },
+    {
+     "status": "awaiting_parts",
+     "at": "2026-10-06T10:30:00+13:00",
+     "by": "tech-sam"
+    }
+   ],
+   "parts": [
+    {
+     "name": "Compressor start relay",
+     "qty": 1,
+     "unit": 64
+    }
+   ],
+   "notes": [
+    {
+     "by": "Sam Robinson",
+     "at": "2026-10-06T10:30:00+13:00",
+     "text": "Start relay failed. Ordered from supplier — ETA 2 days. Deposit not required."
+    }
+   ],
+   "notify": {
+    "push": false,
+    "sms": true,
+    "email": true
+   },
+   "payment": {
+    "status": "unpaid",
+    "callOut": 89
+   }
+  },
+  {
+   "id": "job-1042",
+   "jobNo": "EA-1042",
+   "customerId": "cust-sarah",
+   "customerName": "Sarah Mitchell",
+   "phone": "021 555 0198",
+   "address": "24 Ponsonby Rd",
+   "suburb": "Ponsonby",
+   "appliance": "Washing machine",
+   "brand": "Fisher & Paykel",
+   "model": "WH8560P2",
+   "year": 2019,
+   "fault": "Machine stops mid-cycle and won’t drain. Water stays in the drum and the display shows error code E21. Started 3 days ago after a heavy load of towels.",
+   "errorCode": "E21",
+   "photoCount": 4,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-07",
+     "window": "10:00 am – 12:00 pm"
+    }
+   ],
+   "confirmedSlot": {
+    "date": "2026-10-07",
+    "window": "10:00 am – 12:00 pm"
+   },
+   "technicianId": "tech-james",
+   "technicianName": "James Tane",
+   "status": "in_progress",
+   "createdAt": "2026-10-06T09:14:00+13:00",
+   "updatedAt": "2026-10-06T09:14:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-06T09:14:00+13:00",
+     "by": "customer"
+    },
+    {
+     "status": "assigned",
+     "at": "2026-10-06T09:32:00+13:00",
+     "by": "office"
+    },
+    {
+     "status": "in_progress",
+     "at": "2026-10-07T10:24:00+13:00",
+     "by": "tech-james"
+    }
+   ],
+   "parts": [
+    {
+     "name": "Drain pump (DP-2210)",
+     "qty": 1,
+     "unit": 95
+    },
+    {
+     "name": "Labour (1 h)",
+     "qty": 1,
+     "unit": 50
+    }
+   ],
+   "notes": [
+    {
+     "by": "Mere Rangi",
+     "at": "2026-10-06T09:32:00+13:00",
+     "text": "Assigned to James (washers specialist). Customer prefers SMS. Side gate code 4821."
+    },
+    {
+     "by": "James Tane",
+     "at": "2026-10-07T10:41:00+13:00",
+     "text": "Drain pump impeller jammed with a sock — replacing pump as bearing is also worn. Customer approved quote on site."
+    }
+   ],
+   "notify": {
+    "push": true,
+    "sms": true,
+    "email": true
+   },
+   "payment": {
+    "status": "unpaid",
+    "callOut": 89
+   }
+  },
+  {
+   "id": "job-1045",
+   "jobNo": "EA-1045",
+   "customerId": "cust-li",
+   "customerName": "Li Wei",
+   "phone": "021 902 1180",
+   "address": "8 Dominion Rd",
+   "suburb": "Mt Eden",
+   "appliance": "Oven",
+   "brand": "Westinghouse",
+   "model": "WVE615S",
+   "year": 2017,
+   "fault": "Bake element not heating; grill works fine.",
+   "errorCode": "",
+   "photoCount": 2,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-08",
+     "window": "12:00 – 2:00 pm"
+    }
+   ],
+   "confirmedSlot": {
+    "date": "2026-10-08",
+    "window": "12:00 – 2:00 pm"
+   },
+   "technicianId": "tech-hemi",
+   "technicianName": "Hemi Parata",
+   "status": "assigned",
+   "createdAt": "2026-10-07T14:20:00+13:00",
+   "updatedAt": "2026-10-07T14:20:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-07T14:20:00+13:00",
+     "by": "customer"
+    },
+    {
+     "status": "assigned",
+     "at": "2026-10-07T15:02:00+13:00",
+     "by": "office"
+    }
+   ],
+   "parts": [],
+   "notes": [],
+   "notify": {
+    "push": true,
+    "sms": false,
+    "email": true
+   },
+   "payment": {
+    "status": "unpaid",
+    "callOut": 89
+   }
+  },
+  {
+   "id": "job-1047",
+   "jobNo": "EA-1047",
+   "customerId": "cust-ben",
+   "customerName": "Ben Carter",
+   "phone": "022 301 7765",
+   "address": "391 Remuera Rd",
+   "suburb": "Remuera",
+   "appliance": "Dishwasher",
+   "brand": "Bosch",
+   "model": "SMS4HTI45",
+   "year": 2021,
+   "fault": "Showing E15 and water pooling under the unit.",
+   "errorCode": "E15",
+   "photoCount": 3,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-09",
+     "window": "8:00 – 10:00 am"
+    },
+    {
+     "date": "2026-10-09",
+     "window": "12:00 – 2:00 pm"
+    },
+    {
+     "date": "2026-10-10",
+     "window": "8:00 – 10:00 am"
+    }
+   ],
+   "confirmedSlot": null,
+   "technicianId": null,
+   "technicianName": null,
+   "status": "new",
+   "createdAt": "2026-10-07T17:45:00+13:00",
+   "updatedAt": "2026-10-07T17:45:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-07T17:45:00+13:00",
+     "by": "customer"
+    }
+   ],
+   "parts": [],
+   "notes": [],
+   "notify": {
+    "push": true,
+    "sms": true,
+    "email": true
+   },
+   "payment": {
+    "status": "unpaid",
+    "callOut": 89
+   }
+  },
+  {
+   "id": "job-1048",
+   "jobNo": "EA-1048",
+   "customerId": "cust-aroha",
+   "customerName": "Aroha Wiremu",
+   "phone": "021 448 2290",
+   "address": "14 Richmond Rd",
+   "suburb": "Grey Lynn",
+   "appliance": "Fridge",
+   "brand": "Samsung",
+   "model": "SRF5300",
+   "year": 2024,
+   "fault": "Fridge compartment warm, freezer is fine.",
+   "errorCode": "",
+   "photoCount": 3,
+   "photos": [],
+   "slots": [
+    {
+     "date": "2026-10-08",
+     "window": "2:00 – 4:00 pm"
+    },
+    {
+     "date": "2026-10-09",
+     "window": "8:00 – 10:00 am"
+    },
+    {
+     "date": "2026-10-09",
+     "window": "12:00 – 2:00 pm"
+    }
+   ],
+   "confirmedSlot": null,
+   "technicianId": null,
+   "technicianName": null,
+   "status": "new",
+   "createdAt": "2026-10-08T08:02:00+13:00",
+   "updatedAt": "2026-10-08T08:02:00+13:00",
+   "timeline": [
+    {
+     "status": "new",
+     "at": "2026-10-08T08:02:00+13:00",
+     "by": "customer"
+    }
+   ],
+   "parts": [],
+   "notes": [],
+   "notify": {
+    "push": false,
+    "sms": true,
+    "email": true
+   },
+   "payment": {
+    "status": "unpaid",
+    "callOut": 89
+   }
+  }
+ ],
+ "products": [
+  {
+   "id": "prod-fp-wh8560",
+   "name": "Fisher & Paykel 8kg Front Loader",
+   "brand": "Fisher & Paykel",
+   "sku": "WH8560P2",
+   "category": "Washing machines",
+   "condition": "new",
+   "price": 1149,
+   "rrp": 1399,
+   "stock": 6,
+   "published": true,
+   "rating": 4.8,
+   "reviews": 126,
+   "imageKey": "prod-washer-front",
+   "specs": {
+    "Capacity": "8 kg",
+    "Spin speed": "1400 rpm",
+    "Energy rating": "4.5 stars",
+    "Water rating": "4 stars · 64 L per wash",
+    "Dimensions": "850 × 600 × 640 mm",
+    "Warranty": "5 years parts & labour"
+   },
+   "description": "Quiet, efficient front loader with steam refresh and 14 wash programmes."
+  },
+  {
+   "id": "prod-lg-tl9",
+   "name": "LG 9kg Top Loader",
+   "brand": "LG",
+   "sku": "WTG9032WF-R",
+   "category": "Washing machines",
+   "condition": "refurbished",
+   "price": 849,
+   "rrp": 1099,
+   "stock": 2,
+   "published": true,
+   "rating": 4.5,
+   "reviews": 63,
+   "imageKey": "prod-washer-top",
+   "specs": {
+    "Capacity": "9 kg",
+    "Spin speed": "740 rpm",
+    "Energy rating": "3 stars",
+    "Warranty": "2 years Easy Appliances"
+   },
+   "description": "Certified refurbished top loader, fully tested by our technicians."
+  },
+  {
+   "id": "prod-sam-fd520",
+   "name": "Samsung 520L French Door Fridge",
+   "brand": "Samsung",
+   "sku": "SRF5300SD",
+   "category": "Fridges & freezers",
+   "condition": "new",
+   "price": 1899,
+   "rrp": 2299,
+   "stock": 4,
+   "published": true,
+   "rating": 4.7,
+   "reviews": 88,
+   "imageKey": "prod-fridge-french",
+   "specs": {
+    "Capacity": "520 L",
+    "Energy rating": "4 stars",
+    "Ice & water": "Internal dispenser",
+    "Warranty": "5 years"
+   },
+   "description": "Spacious French door fridge with twin cooling and a bottom-mount freezer drawer."
+  },
+  {
+   "id": "prod-haier-tm340",
+   "name": "Haier 340L Top Mount Fridge",
+   "brand": "Haier",
+   "sku": "HRF340-R",
+   "category": "Fridges & freezers",
+   "condition": "refurbished",
+   "price": 699,
+   "rrp": 949,
+   "stock": 1,
+   "published": true,
+   "rating": 4.4,
+   "reviews": 35,
+   "imageKey": "prod-fridge-topmount",
+   "specs": {
+    "Capacity": "340 L",
+    "Energy rating": "3.5 stars",
+    "Warranty": "2 years Easy Appliances"
+   },
+   "description": "Reliable top-mount fridge, refurbished and re-gassed in our Penrose workshop."
+  },
+  {
+   "id": "prod-bosch-s4",
+   "name": "Bosch Series 4 Dishwasher",
+   "brand": "Bosch",
+   "sku": "SMS4HTI45-R",
+   "category": "Dishwashers",
+   "condition": "refurbished",
+   "price": 649,
+   "rrp": 1099,
+   "stock": 3,
+   "published": true,
+   "rating": 4.6,
+   "reviews": 41,
+   "imageKey": "prod-dishwasher",
+   "specs": {
+    "Place settings": "13",
+    "Energy rating": "4 stars",
+    "Noise": "44 dB",
+    "Warranty": "2 years Easy Appliances"
+   },
+   "description": "Quiet freestanding dishwasher with half-load and eco programmes."
+  },
+  {
+   "id": "prod-west-60",
+   "name": "Westinghouse 60cm Wall Oven",
+   "brand": "Westinghouse",
+   "sku": "WVE6515DD-R",
+   "category": "Ovens & cooktops",
+   "condition": "refurbished",
+   "price": 899,
+   "rrp": 1299,
+   "stock": 2,
+   "published": true,
+   "rating": 4.9,
+   "reviews": 57,
+   "imageKey": "prod-oven",
+   "specs": {
+    "Capacity": "80 L",
+    "Functions": "8 cooking functions",
+    "Cleaning": "Pyrolytic",
+    "Warranty": "2 years Easy Appliances"
+   },
+   "description": "Multi-function built-in oven with easy-clean enamel."
+  },
+  {
+   "id": "prod-pana-32",
+   "name": "Panasonic 32L Inverter Microwave",
+   "brand": "Panasonic",
+   "sku": "NN-ST67JS",
+   "category": "Microwaves",
+   "condition": "new",
+   "price": 329,
+   "rrp": 399,
+   "stock": 9,
+   "published": true,
+   "rating": 4.8,
+   "reviews": 92,
+   "imageKey": "prod-microwave",
+   "specs": {
+    "Capacity": "32 L",
+    "Power": "1200 W inverter",
+    "Auto programs": "18",
+    "Warranty": "2 years"
+   },
+   "description": "Inverter microwave for even heating and gentle defrosting."
+  }
+ ],
+ "orders": [
+  {
+   "id": "order-2315",
+   "orderNo": "SO-2315",
+   "customerId": "cust-aroha",
+   "customerName": "Aroha Wiremu",
+   "items": [
+    {
+     "productId": "prod-fp-wh8560",
+     "name": "Fisher & Paykel 8kg Front Loader",
+     "qty": 1,
+     "price": 1149,
+     "imageKey": "prod-washer-front"
+    }
+   ],
+   "subtotal": 1149,
+   "delivery": 0,
+   "installation": 79,
+   "total": 1228,
+   "address": "14 Richmond Rd, Grey Lynn, Auckland 1021",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "delivered",
+   "createdAt": "2026-10-02T11:20:00+13:00"
+  },
+  {
+   "id": "order-2316",
+   "orderNo": "SO-2316",
+   "customerId": "cust-li",
+   "customerName": "Li Wei",
+   "items": [
+    {
+     "productId": "prod-haier-tm340",
+     "name": "Haier 340L Top Mount Fridge",
+     "qty": 1,
+     "price": 699,
+     "imageKey": "prod-fridge-topmount"
+    }
+   ],
+   "subtotal": 699,
+   "delivery": 0,
+   "installation": 0,
+   "total": 699,
+   "address": "8 Dominion Rd, Mt Eden, Auckland 1024",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "packed",
+   "createdAt": "2026-10-03T15:04:00+13:00"
+  },
+  {
+   "id": "order-2317",
+   "orderNo": "SO-2317",
+   "customerId": "cust-tom",
+   "customerName": "Tom Hughes",
+   "items": [
+    {
+     "productId": "prod-west-60",
+     "name": "Westinghouse 60cm Wall Oven",
+     "qty": 1,
+     "price": 899,
+     "imageKey": "prod-oven"
+    }
+   ],
+   "subtotal": 899,
+   "delivery": 0,
+   "installation": 79,
+   "total": 978,
+   "address": "77 Parnell Rd, Parnell, Auckland 1052",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "out_for_delivery",
+   "createdAt": "2026-10-04T09:48:00+13:00"
+  },
+  {
+   "id": "order-2318",
+   "orderNo": "SO-2318",
+   "customerId": "cust-sarah",
+   "customerName": "Sarah Mitchell",
+   "items": [
+    {
+     "productId": "prod-pana-32",
+     "name": "Panasonic 32L Inverter Microwave",
+     "qty": 1,
+     "price": 329,
+     "imageKey": "prod-microwave"
+    }
+   ],
+   "subtotal": 329,
+   "delivery": 0,
+   "installation": 0,
+   "total": 329,
+   "address": "24 Ponsonby Rd, Ponsonby, Auckland 1011",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "delivered",
+   "createdAt": "2026-10-05T19:12:00+13:00"
+  },
+  {
+   "id": "order-2319",
+   "orderNo": "SO-2319",
+   "customerId": "cust-jack",
+   "customerName": "Jack Dunn",
+   "items": [
+    {
+     "productId": "prod-lg-tl9",
+     "name": "LG 9kg Top Loader",
+     "qty": 1,
+     "price": 849,
+     "imageKey": "prod-washer-top"
+    }
+   ],
+   "subtotal": 849,
+   "delivery": 0,
+   "installation": 79,
+   "total": 928,
+   "address": "19 Gillies Ave, Epsom, Auckland 1023",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "new",
+   "createdAt": "2026-10-06T13:30:00+13:00"
+  },
+  {
+   "id": "order-2320",
+   "orderNo": "SO-2320",
+   "customerId": "cust-priya",
+   "customerName": "Priya Kumar",
+   "items": [
+    {
+     "productId": "prod-sam-fd520",
+     "name": "Samsung 520L French Door Fridge",
+     "qty": 1,
+     "price": 1899,
+     "imageKey": "prod-fridge-french"
+    }
+   ],
+   "subtotal": 1899,
+   "delivery": 0,
+   "installation": 0,
+   "total": 1899,
+   "address": "3 New North Rd, Mt Albert, Auckland 1025",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "new",
+   "createdAt": "2026-10-08T08:12:00+13:00"
+  },
+  {
+   "id": "order-2321",
+   "orderNo": "SO-2321",
+   "customerId": "cust-ben",
+   "customerName": "Ben Carter",
+   "items": [
+    {
+     "productId": "prod-bosch-s4",
+     "name": "Bosch Series 4 Dishwasher",
+     "qty": 1,
+     "price": 649,
+     "imageKey": "prod-dishwasher"
+    }
+   ],
+   "subtotal": 649,
+   "delivery": 0,
+   "installation": 79,
+   "total": 728,
+   "address": "391 Remuera Rd, Remuera, Auckland 1050",
+   "deliveryOption": "standard",
+   "payment": {
+    "status": "paid",
+    "method": "card",
+    "provider": "stripe"
+   },
+   "fulfilment": "new",
+   "createdAt": "2026-10-08T09:05:00+13:00"
+  }
+ ],
+ "messages": [
+  {
+   "id": "msg-001",
+   "at": "2026-10-06T09:14:00+13:00",
+   "channel": "email",
+   "customerId": "cust-sarah",
+   "recipient": "Sarah Mitchell",
+   "to": "sarah.m@gmail.com",
+   "jobNo": "EA-1042",
+   "orderNo": null,
+   "template": "booking_received",
+   "text": "We’ve received your request EA-1042 and 4 photos.",
+   "status": "delivered"
+  },
+  {
+   "id": "msg-002",
+   "at": "2026-10-06T09:32:00+13:00",
+   "channel": "push",
+   "customerId": "cust-sarah",
+   "recipient": "Sarah Mitchell",
+   "to": "021 555 0198",
+   "jobNo": "EA-1042",
+   "orderNo": null,
+   "template": "technician_assigned",
+   "text": "James Tane will handle job EA-1042.",
+   "status": "opened"
+  },
+  {
+   "id": "msg-003",
+   "at": "2026-10-06T15:12:00+13:00",
+   "channel": "email",
+   "customerId": "cust-sarah",
+   "recipient": "Sarah Mitchell",
+   "to": "sarah.m@gmail.com",
+   "jobNo": "EA-1042",
+   "orderNo": null,
+   "template": "appointment_confirmed",
+   "text": "Appointment confirmed: Tue 7 Oct, 10:00 am – 12:00 pm.",
+   "status": "opened"
+  },
+  {
+   "id": "msg-004",
+   "at": "2026-10-07T09:58:00+13:00",
+   "channel": "sms",
+   "customerId": "cust-sarah",
+   "recipient": "Sarah Mitchell",
+   "to": "021 555 0198",
+   "jobNo": "EA-1042",
+   "orderNo": null,
+   "template": "technician_en_route",
+   "text": "Your technician James is about 20 minutes away.",
+   "status": "delivered"
+  },
+  {
+   "id": "msg-005",
+   "at": "2026-10-07T10:24:00+13:00",
+   "channel": "push",
+   "customerId": "cust-sarah",
+   "recipient": "Sarah Mitchell",
+   "to": "021 555 0198",
+   "jobNo": "EA-1042",
+   "orderNo": null,
+   "template": "status_change",
+   "text": "James has started work on your washing machine.",
+   "status": "opened"
+  },
+  {
+   "id": "msg-006",
+   "at": "2026-10-06T10:30:00+13:00",
+   "channel": "email",
+   "customerId": "cust-kiri",
+   "recipient": "Kiri Ngata",
+   "to": "kiri.ngata@gmail.com",
+   "jobNo": "EA-1039",
+   "orderNo": null,
+   "template": "parts_eta",
+   "text": "Parts update: compressor relay arriving in 2 days.",
+   "status": "opened"
+  },
+  {
+   "id": "msg-007",
+   "at": "2026-10-06T16:05:00+13:00",
+   "channel": "email",
+   "customerId": "cust-tom",
+   "recipient": "Tom Hughes",
+   "to": "tom.h@parnellrentals.nz",
+   "jobNo": "EA-1036",
+   "orderNo": null,
+   "template": "job_completed",
+   "text": "Job EA-1036 completed — your invoice is attached.",
+   "status": "opened"
+  },
+  {
+   "id": "msg-008",
+   "at": "2026-10-07T15:02:00+13:00",
+   "channel": "push",
+   "customerId": "cust-li",
+   "recipient": "Li Wei",
+   "to": "021 902 1180",
+   "jobNo": "EA-1045",
+   "orderNo": null,
+   "template": "technician_assigned",
+   "text": "Hemi has been assigned to your oven repair.",
+   "status": "delivered"
+  },
+  {
+   "id": "msg-009",
+   "at": "2026-10-07T17:45:00+13:00",
+   "channel": "sms",
+   "customerId": "cust-ben",
+   "recipient": "Ben Carter",
+   "to": "022 301 7765",
+   "jobNo": "EA-1047",
+   "orderNo": null,
+   "template": "booking_received",
+   "text": "We’ve received request EA-1047 — we’ll confirm a time within 30 minutes.",
+   "status": "delivered"
+  },
+  {
+   "id": "msg-010",
+   "at": "2026-10-08T08:02:00+13:00",
+   "channel": "sms",
+   "customerId": "cust-aroha",
+   "recipient": "Aroha Wiremu",
+   "to": "021 448 2290",
+   "jobNo": "EA-1048",
+   "orderNo": null,
+   "template": "booking_received",
+   "text": "We’ve received request EA-1048 — we’ll confirm a time within 30 minutes.",
+   "status": "delivered"
+  },
+  {
+   "id": "msg-011",
+   "at": "2026-10-07T18:00:00+13:00",
+   "channel": "sms",
+   "customerId": "cust-jack",
+   "recipient": "Jack Dunn",
+   "to": "027 210 3391",
+   "jobNo": null,
+   "orderNo": "SO-2319",
+   "template": "delivery_reminder",
+   "text": "Reminder: delivery of order SO-2319 tomorrow 8–10 am.",
+   "status": "failed"
+  },
+  {
+   "id": "msg-012",
+   "at": "2026-10-08T09:05:00+13:00",
+   "channel": "email",
+   "customerId": "cust-ben",
+   "recipient": "Ben Carter",
+   "to": "ben@cartercafe.co.nz",
+   "jobNo": null,
+   "orderNo": "SO-2321",
+   "template": "order_confirmed",
+   "text": "Order SO-2321 confirmed — paid $728.00 via Stripe.",
+   "status": "delivered"
+  }
+ ],
+ "settings": [
+  {
+   "id": "business",
+   "name": "Easy Appliances Ltd",
+   "gst": "123-456-789",
+   "phone": "09 555 0123",
+   "email": "help@easyappliances.co.nz",
+   "address": "18 Station Rd, Penrose, Auckland 1061",
+   "hours": "Mon–Sat · 8 am – 6 pm",
+   "callOutFee": 89,
+   "installationFee": 79,
+   "freeDeliveryOver": 500,
+   "expressDelivery": 49
+  }
+ ]
+}

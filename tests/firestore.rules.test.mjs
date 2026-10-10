@@ -1,0 +1,51 @@
+// Security-rules tests — run against the Firestore emulator.
+//   cd tests && npm install && npx firebase emulators:exec --only firestore "node --test"
+// (Not executed when this package was generated: the build sandbox could not download the emulator.)
+import { test, before, after } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+
+let env;
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-easy-appliances', firestore: { rules: readFileSync('../firestore.rules', 'utf8') } });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'jobs/j1'), { customerId: 'sarah', technicianId: 'james', status: 'assigned', slots: [{ date: '2026-10-09', window: '8:00 – 10:00 am' }] });
+    await setDoc(doc(db, 'products/p1'), { name: 'Washer', published: true, price: 999, stock: 3 });
+    await setDoc(doc(db, 'products/hidden'), { name: 'Draft', published: false });
+  });
+});
+after(() => env.cleanup());
+
+const as = (uid, role) => env.authenticatedContext(uid, { role }).firestore();
+const newJob = (uid) => ({ customerId: uid, status: 'new', technicianId: null, slots: [{ date: '2026-10-10', window: '8:00 – 10:00 am' }], photoCount: 2, fault: 'Leaking from the door seal' });
+
+test('customer reads own job but not someone else’s', async () => {
+  await assertSucceeds(getDoc(doc(as('sarah', 'customer'), 'jobs/j1')));
+  await assertFails(getDoc(doc(as('ben', 'customer'), 'jobs/j1')));
+});
+test('customer can create a new request for themselves only', async () => {
+  await assertSucceeds(setDoc(doc(as('sarah', 'customer'), 'jobs/new1'), newJob('sarah')));
+  await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new2'), newJob('ben')));
+  await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new3'), { ...newJob('sarah'), status: 'completed' }));
+  await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new4'), { ...newJob('sarah'), photoCount: 11 }));
+});
+test('assigned technician can update status but not reassign', async () => {
+  await assertSucceeds(updateDoc(doc(as('james', 'technician'), 'jobs/j1'), { status: 'in_progress' }));
+  await assertFails(updateDoc(doc(as('james', 'technician'), 'jobs/j1'), { technicianId: 'sam' }));
+  await assertFails(updateDoc(doc(as('sam', 'technician'), 'jobs/j1'), { status: 'completed' }));
+});
+test('staff can reassign; customers cannot', async () => {
+  await assertSucceeds(updateDoc(doc(as('mere', 'staff'), 'jobs/j1'), { technicianId: 'sam' }));
+  await assertFails(updateDoc(doc(as('sarah', 'customer'), 'jobs/j1'), { technicianId: 'sam' }));
+});
+test('shop: published products are public, orders are server-only', async () => {
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'products/p1')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'products/hidden')));
+  await assertFails(setDoc(doc(as('sarah', 'customer'), 'orders/o1'), { customerId: 'sarah', total: 1 }));
+  await assertFails(updateDoc(doc(as('sarah', 'customer'), 'products/p1'), { price: 1 }));
+});
+test('messages log is written by functions only', async () => {
+  await assertFails(setDoc(doc(as('mere', 'staff'), 'messages/m1'), { customerId: 'sarah', text: 'hi' }));
+});

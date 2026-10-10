@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "easy-appliances-dev",
+    "prod": "easy-appliances-prod"
+  }
+}

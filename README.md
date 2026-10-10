@@ -1,0 +1,53 @@
+# Easy Appliances — Firebase back-end package
+
+Back end for the **Easy Appliances Web & Mobile Service Management System** (COMP807 industrial project).
+One Firebase project serves the React web app, the Expo mobile app and the admin console.
+
+```
+firebase.json            Hosting, Functions, Firestore, Storage + emulator ports
+firestore.rules          role-based security (customer / technician / staff / admin)
+firestore.indexes.json   composite indexes for every app query
+storage.rules            job photos ≤ 10 × 5 MB, images only
+shared/                  data model (types.ts) + statuses, templates (constants.ts) — used by web, mobile, functions
+functions/               Cloud Functions (TypeScript, Node 20, region australia-southeast1)
+  src/jobs.ts            onJobCreated (job numbers), assignTechnician, onJobUpdated (notifications)
+  src/payments.ts        createCheckout, payJob, stripeWebhook, onOrderUpdated
+  src/notify.ts          FCM push + Twilio SMS + SendGrid email, every send logged to `messages`
+  src/users.ts           onUserCreated (customer profile + role), setUserRole
+  src/qr.ts              /qr → App Store / Google Play / web, by device
+  src/seed.ts            loads seed/seed.json (emulator by default)
+seed/seed.json           sample data — identical to the hosted prototype’s data
+tests/                   Firestore security-rules tests (emulator)
+prototype/               the hosted clickable prototype (single HTML file)
+docs/data-model.md       collections, who reads/writes, job lifecycle, notifications
+docs/mobile-integration.md   connecting the Expo app to the same project
+CLAUDE.md                context for Claude Code / VS Code (start here)
+web/, mobile/            empty — scaffold the apps here (see CLAUDE.md)
+```
+
+## Set-up (about 15 minutes)
+
+1. **Create the Firebase project** at console.firebase.google.com → upgrade to **Blaze** (Cloud Functions need it; the
+   free usage allowance covers a prototype). Enable **Authentication** (Email/Password, Google, Apple),
+   **Firestore** (production mode, region `australia-southeast1`), **Storage** and **Cloud Messaging**.
+2. **Register three apps** in Project settings: Web, iOS, Android (see `docs/mobile-integration.md`).
+3. **Install tools**: Node 20, `npm i -g firebase-tools`, then `firebase login`.
+4. **Link the folder**: `cp .firebaserc.example .firebaserc` and put your project id in it.
+5. **Install & build functions**: `cd functions && npm install && npm run build` (also run `npm test`).
+6. **Run everything locally**: `cp functions/.env.example functions/.env.local`, then from the root
+   `firebase emulators:start` and in another terminal `cd functions && FIRESTORE_EMULATOR_HOST=localhost:8080 npm run seed`.
+   Open the Emulator UI at http://localhost:4000.
+7. **Rules tests**: `cd tests && npm install && npm test`.
+8. **Secrets** (when ready for real SMS/email/payments — use Stripe *test* keys first):
+   `firebase functions:secrets:set STRIPE_SECRET_KEY` (and `STRIPE_WEBHOOK_SECRET`, `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN`, `SENDGRID_API_KEY`).
+9. **Deploy**: `firebase deploy --only firestore,storage,functions` (Hosting once `web/dist` exists).
+10. **First admin**: sign up in the web app, then in the Firebase console → Authentication copy your uid and run
+    once from a trusted shell with a service-account key (`GOOGLE_APPLICATION_CREDENTIALS=key.json`):
+    `node -e "require('firebase-admin').initializeApp();require('firebase-admin').auth().setCustomUserClaims('<uid>',{role:'admin'})"`.
+    After that, use the `setUserRole` callable from the admin Settings page.
+
+## Status
+- Functions compile with `tsc` (strict) and their unit tests pass.
+- Security rules and the rules tests are written but have **not yet been run against the emulator** — run step 7 first.
+- Twilio, SendGrid and Stripe calls need your own accounts; with `DRY_RUN=true` messages are logged but not sent.

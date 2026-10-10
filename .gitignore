@@ -1,0 +1,14 @@
+node_modules/
+functions/lib/
+functions/src/shared/
+.firebase/
+*-debug.log
+.env.local
+.env
+.env.*
+!.env.example
+.firebaserc
+.secret.local
+serviceAccount*.json
+web/dist/
+mobile/.expo/

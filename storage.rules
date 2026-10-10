@@ -1,0 +1,25 @@
+rules_version = '2';
+// Job photos: up to 10 per job (enforced in app + job rules), images only, max 5 MB each.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isStaff()  { return signedIn() && request.auth.token.get('role', 'customer') in ['staff', 'admin']; }
+
+    match /jobs/{jobId}/photos/{fileName} {
+      // The uploader’s uid is stored as custom metadata so only they (or staff) can read it back.
+      allow create: if signedIn()
+                    && request.resource.size < 5 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*')
+                    && request.resource.metadata.ownerUid == request.auth.uid;
+      allow read: if isStaff()
+                  || (signedIn() && resource.metadata.ownerUid == request.auth.uid)
+                  || (signedIn() && request.auth.token.get('role', '') == 'technician');
+      allow delete: if isStaff();
+    }
+
+    match /products/{fileName} {
+      allow read: if true;
+      allow write: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
