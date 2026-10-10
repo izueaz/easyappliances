@@ -2,7 +2,7 @@ import type { Backend } from '../types';
 import { sendEmail } from './email';
 import { assignTechnician, createServiceRequest, updateJobStatus } from './jobs';
 import { notifyUser } from './notify';
-import { createPayment, markPaid } from './payments';
+import { createPayment, markPaid, requestDeposit } from './payments';
 import { uploadPhoto } from './photos';
 
 export const sparkBackend: Backend = {
@@ -12,6 +12,7 @@ export const sparkBackend: Backend = {
   notifyUser: (input) => notifyUser(input),
   createPayment,
   markPaid,
+  requestDeposit,
   createServiceRequest,
   assignTechnician,
   updateJobStatus,

@@ -12,3 +12,6 @@ functions/src/shared/
 serviceAccount*.json
 web/dist/
 mobile/.expo/
+
+web/test-results/
+web/playwright-report/

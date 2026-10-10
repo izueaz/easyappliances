@@ -50,10 +50,12 @@ export const bookingText = (jobNo: string, photoCount: number) => {
   return TEMPLATES.booking_received(jobNo).replace(' —', `${photos} —`);
 };
 
-/** Same rule as payJob: parts + call-out; a deposit is 30 %. */
+/** Same rule as payJob: parts + call-out; a deposit is 30 % (or the amount staff requested).
+ *  The final payment deducts a deposit that has already been received. */
 export function jobAmount(job: Job, deposit: boolean): number {
   const total = job.parts.reduce((a, p) => a + p.qty * p.unit, 0) + job.payment.callOut;
-  return deposit ? Math.round(total * 0.3) : total;
+  if (deposit) return job.payment.deposit ?? Math.round(total * 0.3);
+  return job.payment.depositPaidAt ? Math.max(0, total - (job.payment.deposit ?? 0)) : total;
 }
 
 /** Same pricing as createCheckout — from Firestore, never from the cart on screen. */

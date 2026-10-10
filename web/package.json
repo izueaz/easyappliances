@@ -2,12 +2,16 @@
   "name": "easy-appliances-web",
   "private": true,
   "type": "module",
-  "engines": { "node": "20" },
+  "engines": {
+    "node": "20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report"
   },
   "dependencies": {
     "firebase": "10.14.1",
@@ -16,6 +20,7 @@
     "react-router-dom": "6.30.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.55.1",
     "@types/node": "^20.19.0",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",

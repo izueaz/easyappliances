@@ -1,52 +1,92 @@
 /**
- * Routes. Only a placeholder home page exists — the feature pages (F01–F13, B01–B11) are Vivek's to build.
- * Add each page as a route here; screens call src/services, never Cloudinary/EmailJS/Stripe/functions directly.
+ * Routes. Customer pages F01–F13 live under the site shell; admin pages B01–B11 under /admin; technicians under /tech.
+ * Screens call src/services for backend actions — never Cloudinary/EmailJS/Stripe/functions directly.
  */
-import { createBrowserRouter, Link, Outlet } from 'react-router-dom';
-import { BACKEND_MODE, USE_EMULATOR } from './lib/env';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, Link } from 'react-router-dom';
+import { AdminShell } from './layout/AdminShell';
+import { SiteShell } from './layout/SiteShell';
+import { CUSTOMER, RequireRole, STAFF } from './layout/guards';
+import { Loading } from './ui/kit';
 
-function Layout() {
-  return (
-    <div className="min-h-screen">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link to="/" className="text-lg font-semibold">Easy Appliances</Link>
-          <span className="rounded-control bg-primary-dark px-3 py-1 text-xs">
-            {BACKEND_MODE}{USE_EMULATOR ? ' · emulator' : ''}
-          </span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet />
-      </main>
-    </div>
-  );
-}
+// Customer site
+import Home from './pages/customer/Home';
+import SignIn from './pages/customer/SignIn';
+import Register from './pages/customer/Register';
+import Dashboard from './pages/customer/Dashboard';
+import Book from './pages/customer/Book';
+import Review from './pages/customer/Review';
+import Submitted from './pages/customer/Submitted';
+import Track from './pages/customer/Track';
+import Shop from './pages/customer/Shop';
+import Product from './pages/customer/Product';
+import Checkout from './pages/customer/Checkout';
+import Ordered from './pages/customer/Ordered';
+import Account from './pages/customer/Account';
+import Help from './pages/customer/Help';
+import { PayDemo, PaymentComplete } from './pages/customer/Payment';
 
-function Home() {
-  return (
-    <section className="rounded-card bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-bold text-ink">Easy Appliances</h1>
-      <p className="mt-2 text-ink/80">Scaffold is running. Build the pages listed in CLAUDE.md here.</p>
-      <div className="mt-6 flex gap-2">
-        <span className="h-10 w-10 rounded-control bg-primary" title="#305BAB main" />
-        <span className="h-10 w-10 rounded-control bg-secondary" title="#C5DBFE secondary" />
-        <span className="h-10 w-10 rounded-control bg-extra" title="#DDDDD8 extra" />
-      </div>
-    </section>
-  );
-}
+// Admin console and technician view are loaded on demand — customers never download them.
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const Requests = lazy(() => import('./pages/admin/Requests'));
+const AdminJob = lazy(() => import('./pages/admin/Job'));
+const Schedule = lazy(() => import('./pages/admin/Schedule'));
+const Technicians = lazy(() => import('./pages/admin/Technicians'));
+const Customers = lazy(() => import('./pages/admin/Customers'));
+const Comms = lazy(() => import('./pages/admin/Comms'));
+const Orders = lazy(() => import('./pages/admin/Orders'));
+const Products = lazy(() => import('./pages/admin/Products'));
+const Reports = lazy(() => import('./pages/admin/Reports'));
+const Settings = lazy(() => import('./pages/admin/Settings'));
+const TechJobs = lazy(() => import('./pages/tech/TechJobs'));
+
+const customer = (el: ReactNode) => <RequireRole roles={CUSTOMER}>{el}</RequireRole>;
+const lazyEl = (el: ReactNode) => <Suspense fallback={<Loading />}>{el}</Suspense>;
 
 function NotFound() {
-  return <p className="text-ink/80">Page not found. <Link className="text-primary underline" to="/">Go home</Link></p>;
+  return <section className="wrap page"><div className="card empty">Page not found. <Link to="/">Go home</Link></div></section>;
 }
 
 export const router = createBrowserRouter([
   {
-    element: <Layout />,
+    element: <SiteShell />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/signin', element: <SignIn /> },
+      { path: '/register', element: <Register /> },
+      { path: '/dashboard', element: customer(<Dashboard />) },
+      { path: '/book', element: customer(<Book />) },
+      { path: '/book/review', element: customer(<Review />) },
+      { path: '/book/submitted/:id', element: customer(<Submitted />) },
+      { path: '/track', element: customer(<Track />) },
+      { path: '/track/:id', element: customer(<Track />) },
+      { path: '/shop', element: <Shop /> },
+      { path: '/shop/:id', element: <Product /> },
+      { path: '/checkout', element: <Checkout /> },
+      { path: '/orders/:id', element: customer(<Ordered />) },
+      { path: '/payment-complete', element: <PaymentComplete /> },
+      { path: '/pay/demo', element: <PayDemo /> },
+      { path: '/account', element: customer(<Account />) },
+      { path: '/help', element: <Help /> },
+      { path: '/tech', element: <RequireRole roles={['technician']}>{lazyEl(<TechJobs />)}</RequireRole> },
       { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/admin',
+    element: <RequireRole roles={STAFF}><AdminShell /></RequireRole>,
+    children: [
+      { index: true, element: lazyEl(<AdminDashboard />) },
+      { path: 'requests', element: lazyEl(<Requests />) },
+      { path: 'jobs/:id', element: lazyEl(<AdminJob />) },
+      { path: 'schedule', element: lazyEl(<Schedule />) },
+      { path: 'technicians', element: lazyEl(<Technicians />) },
+      { path: 'customers', element: lazyEl(<Customers />) },
+      { path: 'comms', element: lazyEl(<Comms />) },
+      { path: 'orders', element: lazyEl(<Orders />) },
+      { path: 'products', element: lazyEl(<Products />) },
+      { path: 'reports', element: lazyEl(<Reports />) },
+      { path: 'settings', element: lazyEl(<Settings />) },
     ],
   },
 ]);

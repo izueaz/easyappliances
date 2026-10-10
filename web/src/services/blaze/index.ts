@@ -9,7 +9,8 @@ import { httpsCallable } from 'firebase/functions';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { NEXT_STATUS } from '@shared/constants';
 import type { Job } from '@shared/types';
-import { db, functions, storage } from '../../lib/firebase';
+import { db } from '../../lib/firebase';
+import { functions, storage } from '../../lib/firebase-blaze';
 import { nowNZ } from '../../lib/time';
 import { buildJob, getSettings, validatePhoto } from '../common';
 import type { Backend, PaymentStart } from '../types';
@@ -41,6 +42,14 @@ export const blazeBackend: Backend = {
 
   async markPaid() {
     throw new Error('In blaze mode payments are confirmed automatically by the Stripe webhook.');
+  },
+
+  async requestDeposit(jobId, amount) {
+    const snap = await getDoc(doc(db, 'jobs', jobId));
+    const job = snap.data() as Job | undefined;
+    if (!job) throw new Error('Job not found.');
+    // The customer pays it with payJob({ deposit: true }); the webhook records it.
+    await updateDoc(snap.ref, { payment: { ...job.payment, status: 'deposit_requested', deposit: amount }, updatedAt: nowNZ() });
   },
 
   async createServiceRequest(input) {

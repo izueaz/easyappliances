@@ -64,7 +64,11 @@ export interface Job {
    *  Internal notes now live in the subcollection jobs/{jobId}/internal/{noteId} (see InternalNote). */
   notes?: Note[];
   notify: NotifyPrefs;
-  payment: { status: 'unpaid' | 'deposit_requested' | 'paid'; callOut: number; paidAt?: ISODate; method?: string; intentId?: string };
+  payment: {
+    status: 'unpaid' | 'deposit_requested' | 'paid'; callOut: number; paidAt?: ISODate; method?: string; intentId?: string;
+    deposit?: number;             // amount requested before ordering parts
+    depositPaidAt?: ISODate;      // set when the deposit is received; the final bill deducts it
+  };
 }
 
 /** jobs/{jobId}/internal/{noteId} — office/technician notes; customers cannot read this subcollection */
@@ -78,6 +82,7 @@ export interface Product {
   rating: number; reviews: number;
   imageKey: string;               // prototype key; production uses imagePath in Storage
   imagePath?: string;
+  imageUrl?: string;              // https image (e.g. Cloudinary) — shown before imageKey when present
   specs: Record<string, string>;
   description: string;
 }

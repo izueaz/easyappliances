@@ -5,15 +5,22 @@
  *  - The link does not know our amount. Use a "customer chooses what to pay" link and show the amount on screen.
  *  - Nothing tells Firestore the payment succeeded (no webhook). Staff check the Stripe dashboard and call markPaid().
  */
-import { doc, getDoc, runTransaction, collection, increment } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, collection, increment, updateDoc } from 'firebase/firestore';
 import { TEMPLATES } from '@shared/constants';
 import type { Job, Order } from '@shared/types';
 import { auth, db } from '../../lib/firebase';
-import { ConfigError, stripeLinks } from '../../lib/env';
+import { ConfigError, stripeLinks, USE_EMULATOR } from '../../lib/env';
 import { money, nowNZ } from '../../lib/time';
 import { jobAmount, priceCart, stripeRef } from '../common';
 import type { CreatePaymentInput, PaymentStart } from '../types';
 import { notifyUser } from './notify';
+
+/** Emulator-only stand-in for a Payment Link: the app's own /pay/demo page. Never used in production. */
+function linkBase(configured: string, kind: 'repair' | 'shop', amount: number): string {
+  if (configured) return configured;
+  if (USE_EMULATOR) return `${window.location.origin}/pay/demo?kind=${kind}&amount=${amount}`;
+  throw new ConfigError('Stripe', [kind === 'repair' ? 'VITE_STRIPE_LINK_REPAIR' : 'VITE_STRIPE_LINK_SHOP']);
+}
 
 function linkTo(base: string, reference: string): string {
   const url = new URL(base);
@@ -28,17 +35,16 @@ export async function createPayment(input: CreatePaymentInput): Promise<PaymentS
   if (!user) throw new Error('Sign in to pay.');
 
   if (input.kind !== 'order') {
-    if (!stripeLinks.repair) throw new ConfigError('Stripe', ['VITE_STRIPE_LINK_REPAIR']);
     const snap = await getDoc(doc(db, 'jobs', input.jobId));
     const job = snap.data() as Job | undefined;
     if (!job || job.customerId !== user.uid) throw new Error('Job not found.');
     const deposit = input.kind === 'deposit';
     if (!deposit && job.status !== 'completed') throw new Error('You can pay once the repair is complete.');
     const reference = deposit ? `${job.jobNo}-DEPOSIT` : job.jobNo;
-    return { type: 'redirect', url: linkTo(stripeLinks.repair, reference), amount: jobAmount(job, deposit), reference, confirmedBy: 'staff' };
+    const amount = jobAmount(job, deposit);
+    return { type: 'redirect', url: linkTo(linkBase(stripeLinks.repair, 'repair', amount), reference), amount, reference, confirmedBy: 'staff' };
   }
 
-  if (!stripeLinks.shop) throw new ConfigError('Stripe', ['VITE_STRIPE_LINK_SHOP']);
   const customer = (await getDoc(doc(db, 'customers', user.uid))).data();
   if (!customer) throw new Error('Finish creating your account first.');
   const priced = await priceCart(input.items, input.deliveryOption, input.installation);
@@ -61,22 +67,41 @@ export async function createPayment(input: CreatePaymentInput): Promise<PaymentS
     return order.orderNo;
   });
   await notifyUser({ customerId: user.uid, template: 'order_placed', orderNo, text: `Order ${orderNo} received — total ${money(priced.total)}. Complete payment to confirm it.` });
-  return { type: 'redirect', url: linkTo(stripeLinks.shop, orderNo), amount: priced.total, reference: orderNo, orderId: orderRef.id, confirmedBy: 'staff' };
+  return { type: 'redirect', url: linkTo(linkBase(stripeLinks.shop, 'shop', priced.total), orderNo), amount: priced.total, reference: orderNo, orderId: orderRef.id, confirmedBy: 'staff' };
+}
+
+/** Staff only: ask for a deposit before ordering parts. The customer sees a “Pay deposit” button on their job. */
+export async function requestDeposit(jobId: string, amount: number): Promise<void> {
+  const ref = doc(db, 'jobs', jobId);
+  const job = (await getDoc(ref)).data() as Job | undefined;
+  if (!job) throw new Error('Job not found.');
+  if (job.payment.depositPaidAt) throw new Error('A deposit has already been received for this job.');
+  if (!(amount > 0)) throw new Error('Enter a deposit amount above $0.');
+  await updateDoc(ref, { payment: { ...job.payment, status: 'deposit_requested', deposit: amount }, updatedAt: nowNZ() });
+  await notifyUser({ customerId: job.customerId, jobNo: job.jobNo, template: 'deposit_request',
+    text: `Deposit request: ${money(amount)} to order parts for ${job.jobNo}. Pay securely from your job page.` });
 }
 
 /** Staff only (rules enforce it): record a payment seen in the Stripe test dashboard. Idempotent. */
-export async function markPaid(target: { kind: 'job' | 'order'; id: string }): Promise<void> {
+export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string }): Promise<void> {
   const at = nowNZ();
-  if (target.kind === 'job') {
+  if (target.kind === 'job' || target.kind === 'deposit') {
+    const deposit = target.kind === 'deposit';
     const ref = doc(db, 'jobs', target.id);
     const job = await runTransaction(db, async (tx) => {
       const j = (await tx.get(ref)).data() as Job | undefined;
       if (!j) throw new Error('Job not found.');
-      if (j.payment.status === 'paid') return null;
-      tx.update(ref, { payment: { ...j.payment, status: 'paid', paidAt: at, method: 'stripe-payment-link' }, updatedAt: at });
+      if (j.payment.status === 'paid' || (deposit && j.payment.depositPaidAt)) return null;   // idempotent
+      const payment = deposit
+        ? { ...j.payment, status: 'unpaid' as const, deposit: jobAmount(j, true), depositPaidAt: at }
+        : { ...j.payment, status: 'paid' as const, paidAt: at, method: 'stripe-payment-link' };
+      tx.update(ref, { payment, updatedAt: at });
       return j;
     });
-    if (job) await notifyUser({ customerId: job.customerId, jobNo: job.jobNo, template: 'payment_received', text: `Payment of ${money(jobAmount(job, false))} received for ${job.jobNo}. Thank you!` });
+    if (job) await notifyUser({
+      customerId: job.customerId, jobNo: job.jobNo, template: 'payment_received',
+      text: `${deposit ? 'Deposit' : 'Payment'} of ${money(jobAmount(job, deposit))} received for ${job.jobNo}. Thank you!`,
+    });
     return;
   }
   // Order: mark paid and take the stock, like the Stripe webhook does.

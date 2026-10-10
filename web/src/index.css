@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* App additions on top of styles/design-system.css */
+body { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.linkish { background: none; border: 0; padding: 0; color: var(--primary); font-weight: 600; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+.center-page { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.badge-n.static { position: static; display: inline-flex; }
+.demo-note { border: 1.5px dashed var(--warn); background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+.alert-row.unread { background: var(--secondary-light); border-radius: 10px; }
+.photo-link { display: block; }

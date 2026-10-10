@@ -81,8 +81,11 @@ export interface Backend {
   sendEmail(input: SendEmailInput): Promise<EmailStatus>;
   notifyUser(input: NotifyUserInput): Promise<NotifyResult>;
   createPayment(input: CreatePaymentInput): Promise<PaymentStart>;
-  /** Staff: record a payment seen in the Stripe dashboard (Spark). Blaze: the webhook does this — throws. */
-  markPaid(target: { kind: 'job' | 'order'; id: string }): Promise<void>;
+  /** Staff: record a payment seen in the Stripe dashboard (Spark). Blaze: the webhook does this — throws.
+   *  'deposit' records a requested deposit; 'job' the final repair payment; 'order' a shop order (takes the stock). */
+  markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string }): Promise<void>;
+  /** Staff: ask the customer for a deposit before ordering parts (sets payment.status = 'deposit_requested'). */
+  requestDeposit(jobId: string, amount: number): Promise<void>;
   /** Returns the job number ("EA-1049"); in blaze mode it is assigned by onJobCreated, so it may be '' at first. */
   createServiceRequest(input: CreateServiceRequestInput): Promise<{ jobId: string; jobNo: string }>;
   assignTechnician(input: AssignTechnicianInput): Promise<void>;
