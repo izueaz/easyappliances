@@ -56,7 +56,7 @@ service cloud.firestore {
 
     // ---------- jobs ----------
     function jobKeys() {
-      return ['jobNo', 'customerId', 'customerName', 'phone', 'address', 'suburb', 'appliance', 'brand', 'model', 'year',
+      return ['jobNo', 'customerId', 'customerName', 'customerEmail', 'phone', 'address', 'suburb', 'appliance', 'brand', 'model', 'year',
               'fault', 'errorCode', 'photoCount', 'photoUrls', 'photoPaths', 'slots', 'confirmedSlot', 'technicianId',
               'technicianName', 'status', 'createdAt', 'updatedAt', 'timeline', 'parts', 'notify', 'payment'];
     }
@@ -86,6 +86,8 @@ service cloud.firestore {
           && d.keys().hasAll(['jobNo', 'customerId', 'customerName', 'phone', 'address', 'appliance', 'fault', 'photoCount',
                               'slots', 'status', 'createdAt', 'updatedAt', 'timeline', 'parts', 'notify', 'payment'])
           && (d.customerId == uid() || isStaff())        // staff may book on a customer's behalf (phone bookings)
+          // a customer can only copy their OWN sign-in email onto the job (used to email status updates)
+          && (isStaff() || d.get('customerEmail', null) == null || d.customerEmail == request.auth.token.get('email', ''))
           && d.status == 'new'
           && d.get('technicianId', null) == null && d.get('technicianName', null) == null && d.get('confirmedSlot', null) == null
           && d.parts == []
@@ -179,7 +181,7 @@ service cloud.firestore {
     // ---------- communications / in-app alerts ----------
     function messageOk() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['at', 'channel', 'customerId', 'recipient', 'to', 'jobNo', 'orderNo', 'template', 'text',
+      return d.keys().hasOnly(['at', 'channel', 'customerId', 'recipient', 'to', 'jobNo', 'orderNo', 'jobId', 'template', 'text',
                                'status', 'providerId', 'read'])
           && d.keys().hasAll(['at', 'channel', 'customerId', 'recipient', 'to', 'template', 'text', 'status'])
           && d.channel in ['email', 'inapp']              // no SMS / push without a server
@@ -189,11 +191,16 @@ service cloud.firestore {
     }
     match /messages/{messageId} {
       allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
-      // Office can message any customer; a customer can only log their own booking / order confirmation.
+      // Office can message any customer; a customer can only log their own booking / order confirmation;
+      // a technician can only send status updates to the customer of a job assigned to them.
       allow create: if signedIn() && messageOk()
                     && (isStaff()
                         || (request.resource.data.customerId == uid()
-                            && request.resource.data.template in ['booking_received', 'order_placed']));
+                            && request.resource.data.template in ['booking_received', 'order_placed'])
+                        || (isTech() && request.resource.data.keys().hasAll(['jobId'])
+                            && request.resource.data.template in ['status_change', 'parts_eta', 'job_completed']
+                            && jobOf(request.resource.data.jobId).technicianId == uid()
+                            && jobOf(request.resource.data.jobId).customerId == request.resource.data.customerId));
       // The recipient may only mark an alert as read.
       allow update: if signedIn() && resource.data.customerId == uid() && changed().hasOnly(['read'])
                     && request.resource.data.read is bool;

@@ -46,6 +46,7 @@ export interface Note { by: string; at: ISODate; text: string }
 export interface Job {
   jobNo: string;                  // "EA-1042" — assigned by Cloud Function onJobCreated
   customerId: string; customerName: string; phone: string; address: string; suburb: string;
+  customerEmail?: string;         // copied at booking so a technician's status update can email the customer (Spark)
   appliance: string; brand: string; model: string; year: string | number;
   fault: string; errorCode: string;
   photoCount: number;
@@ -99,6 +100,7 @@ export interface Message {
   at: ISODate; channel: MessageChannel;
   customerId: string; recipient: string; to: string;
   jobNo: string | null; orderNo: string | null;
+  jobId?: string;                 // Spark: lets the rules check a technician only messages their own job's customer
   template: string; text: string;
   status: 'sent' | 'delivered' | 'opened' | 'failed';
   providerId?: string;            // Twilio SID / SendGrid id / FCM message id

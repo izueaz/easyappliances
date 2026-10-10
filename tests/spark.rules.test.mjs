@@ -145,6 +145,13 @@ test('booking: input limits — fault length, 1–3 slots, ≤ 10 photos matchin
   await assertFails(createJob(c, 'l4', job({ photoCount: 11, photoUrls: Array(11).fill('https://res.cloudinary.com/demo/a.jpg') })));
   await assertFails(createJob(c, 'l5', job({ photoCount: 5 })));                              // 2 urls but count 5
 });
+test('booking: a customer may copy only their own sign-in email onto the job', async () => {
+  const sarah = env.authenticatedContext('sarah', { email: 's@x.nz' }).firestore();
+  await assertSucceeds(createJob(sarah, 'em1', job({ customerEmail: 's@x.nz' })));
+  // em1 moved the counter to 1050, so this one is correctly numbered — only the email is wrong
+  await assertFails(createJob(sarah, 'em2', job({ jobNo: 'EA-1050', customerEmail: 'victim@x.nz' }), 1051));
+  await assertSucceeds(createJob(sarah, 'em3', job({ jobNo: 'EA-1050' }), 1051));        // control: same write without the email
+});
 test('booking: staff can book on a customer’s behalf; technicians cannot create jobs', async () => {
   await assertSucceeds(createJob(as('mere', 'staff'), 'phone1', job({ customerId: 'ben', customerName: 'Ben' })));
   await assertFails(createJob(as('james', 'technician'), 'tech1', job({ customerId: 'james' })));
@@ -311,6 +318,18 @@ test('alerts: a customer can only log their own booking/order confirmation', asy
   await assertFails(setDoc(doc(c, 'messages/c3'), msg({ customerId: 'ben' })));                    // forging into someone else's inbox
   await assertFails(setDoc(doc(c, 'messages/c4'), msg({ template: 'technician_assigned' })));      // pretending to be the office
   await assertFails(setDoc(doc(anon(), 'messages/c5'), msg()));
+});
+
+test('alerts: a technician messages only the customer of a job assigned to them, status templates only', async () => {
+  const t = as('james', 'technician');
+  const m = msg({ template: 'status_change', jobId: 'j1', jobNo: 'EA-1040' });
+  await assertSucceeds(setDoc(doc(t, 'messages/t1'), m));
+  const { jobId: _omit, ...unlinked } = m;
+  await assertFails(setDoc(doc(t, 'messages/t2'), unlinked));                                          // no job link
+  await assertFails(setDoc(doc(t, 'messages/t3'), { ...m, jobId: 'jb' }));                            // not their job
+  await assertFails(setDoc(doc(t, 'messages/t4'), { ...m, customerId: 'ben' }));                       // job/customer mismatch
+  await assertFails(setDoc(doc(t, 'messages/t5'), { ...m, template: 'technician_assigned' }));          // office template
+  await assertFails(setDoc(doc(as('sam', 'technician'), 'messages/t6'), m));                           // other technician
 });
 
 // ---------------------------------------------------------------- misc collections
