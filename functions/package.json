@@ -9,6 +9,7 @@
     "build:watch": "npm run sync-shared && tsc --watch",
     "serve": "npm run build && firebase emulators:start",
     "seed": "npm run build && node lib/seed.js",
+    "set-role": "npm run build && node lib/set-role.js",
     "test": "npm run build && node --test lib/",
     "deploy": "firebase deploy --only functions"
   },
