@@ -8,6 +8,7 @@ import './script-env';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { auth, db } from './admin';
+import { ensureProfiles } from './accounts';
 import type { Role } from './shared/types';
 
 export const DEMO_PASSWORD = 'Passw0rd!';
@@ -23,6 +24,7 @@ async function seedAuthUsers(customers: Array<{ id: string; name?: unknown; emai
     await auth.deleteUser(u.uid).catch(() => undefined);
     await auth.createUser({ uid: u.uid, email: u.email, displayName: u.displayName, password: DEMO_PASSWORD, emailVerified: true });
     if (u.role) await auth.setCustomUserClaims(u.uid, { role: u.role });
+    await ensureProfiles(await auth.getUser(u.uid));   // users/{uid} profile (active)
   }
   return users;
 }

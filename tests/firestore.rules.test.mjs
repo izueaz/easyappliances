@@ -13,6 +13,9 @@ before(async () => {
     await setDoc(doc(db, 'jobs/j1'), { customerId: 'sarah', technicianId: 'james', status: 'assigned', slots: [{ date: '2026-10-09', window: '8:00 – 10:00 am' }] });
     await setDoc(doc(db, 'products/p1'), { name: 'Washer', published: true, price: 999, stock: 3 });
     await setDoc(doc(db, 'products/hidden'), { name: 'Draft', published: false });
+    await setDoc(doc(db, 'users/sarah'), { email: 'sarah@x.nz', name: 'Sarah', role: 'customer', active: true });
+    await setDoc(doc(db, 'users/ben'), { email: 'ben@x.nz', name: 'Ben', role: 'customer', active: false });   // deactivated
+    await setDoc(doc(db, 'jobs/jb'), { customerId: 'ben', technicianId: null, status: 'new' });
   });
 });
 after(() => env.cleanup());
@@ -52,6 +55,12 @@ test('internal notes: office + assigned technician only', async () => {
   await assertSucceeds(getDoc(doc(as('sam', 'technician'), 'jobs/j1/internal/n1')));
   await assertFails(getDoc(doc(as('james', 'technician'), 'jobs/j1/internal/n1')));
   await assertFails(getDoc(doc(as('sarah', 'customer'), 'jobs/j1/internal/n1')));
+});
+test('blaze: nobody edits their own role; a deactivated user is blocked', async () => {
+  await assertFails(updateDoc(doc(as('sarah', 'customer'), 'users/sarah'), { role: 'admin' }));
+  await assertFails(updateDoc(doc(as('mere', 'staff'), 'users/sarah'), { active: false }));
+  await assertSucceeds(getDoc(doc(as('ben', 'customer'), 'users/ben')));
+  await assertFails(getDoc(doc(as('ben', 'customer'), 'jobs/jb')));
 });
 test('messages log is written by functions only', async () => {
   await assertFails(setDoc(doc(as('mere', 'staff'), 'messages/m1'), { customerId: 'sarah', text: 'hi' }));

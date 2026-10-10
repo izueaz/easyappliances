@@ -85,7 +85,8 @@ npm run test:rules                 # Spark + Blaze rules tests in the Firestore 
 npm run emulators                  # Spark emulators: auth 9099, firestore 8080, hosting 5000, UI 4000
 npm run seed                       # in a 2nd terminal: sample data + 14 sign-ins (password Passw0rd!)
 npm run emulators:blaze            # full design: adds functions 5001 + storage 9199 (demo of notifications/payments)
-npm run set-role -- <email> <role> --emulator
+npm run set-role -- <email> <role> --emulator          # live: --yes (server key, see admin guide)
+npm run user -- create|update|sync|show ... --emulator   # account admin script (see admin guide)
 cd web; npm install; npm run dev   # http://localhost:5173 (needs web/.env.development — copy web/.env.example)
 cd web; npm run e2e                # Playwright: wipes + reseeds the emulators, runs the full journeys (emulators must be up)
 npm run deploy:spark               # firestore rules/indexes + hosting (after `npm --prefix web run build`)
@@ -99,6 +100,28 @@ Gotcha: run `npm install` **inside** each package folder. `npm --prefix <dir> in
 
 Emulator sign-ins after `npm run seed`: customers = the seed emails (e.g. `sarah.m@gmail.com`), technicians
 `james|hemi|sam|ana@easyappliances.test`, staff `mere@easyappliances.test`, admin `admin@easyappliances.test`.
+
+## Accounts, roles and lock-outs (admin guide — Spark only, no paid services)
+- **Server key** (service-account JSON): store it at `%USERPROFILE%\.secrets\easy-appliances\serviceAccount.json`
+  (folder readable only by your Windows account). Never inside the project, never in `web/`, never in git — the scripts
+  refuse a key stored inside the repo. Only the admin scripts (`set-role`, `user`, `seed`, `live-accounts`) use it.
+- **Roles** are Auth custom claims, set ONLY on a trusted computer: `npm run set-role -- <email> <role> --yes`
+  (`--emulator` for local). The rules never let a browser change a role (tested). It also creates the matching
+  `users/`, `technicians/` or `customers/` record.
+- **New account**: `npm run user -- create <email> --name "Full Name" --yes`, then set-role. The password is random and
+  never shown — the person sets their own with “Forgot password?” or the admin’s reset button.
+- **Profiles**: `users/{uid}` = name, email, role (display copy), `active`. `active: false` blocks the person everywhere
+  (rules) and signs them out. `npm run user -- sync --yes` adds missing profiles for existing accounts.
+
+**Someone is locked out — which of the four options?**
+| Situation | Use |
+|---|---|
+| Forgot their password, still has their email | 1. They click **Forgot password?** on the sign-in page. |
+| Forgot their password and asks the office | 2. Admin › Settings › Users › **Send password reset email** (Firebase’s own email, no key). |
+| Lost access to their email / typo in the address / must set a password for them | 3. Owner runs `npm run user -- update <old email> --email <new email> --password --yes` (asks for the password privately; updates profile, customer record and open jobs; signs them out everywhere). |
+| Must be blocked (left the company, abuse) — or unblocked | 4. Admin › Settings › Users › **Active** switch (admins only; you can’t switch yourself off). |
+Users change their own email/password under **Account settings › Change email / password** (staff/admin: Settings;
+technicians: `/tech` › My sign-in details); a new email is confirmed by a link and synced to their profile.
 
 ## Conventions
 - TypeScript strict everywhere. Dates: ISO strings with NZ offset (`nowNZ()` in functions and `web/src/lib/time.ts`),

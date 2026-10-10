@@ -11,6 +11,7 @@ import { CH } from '../../lib/domain';
 import { Avatar, Crumb, FieldError, IBox, Loading, Toggle } from '../../ui/kit';
 import { errorText, useToast } from '../../ui/toast';
 import { NOTIFY_CHANNELS } from './Book';
+import { ChangeLogin } from '../../ui/ChangeLogin';
 
 export default function Account() {
   const { me, meLoading } = useStore();
@@ -49,7 +50,7 @@ export default function Account() {
               {([['name', 'Full name', 'name'], ['phone', 'Mobile', 'tel'], ['address', 'Service address', 'street-address'], ['suburb', 'Suburb', ''], ['postcode', 'Postcode', 'postal-code']] as const).map(([k, l, ac]) => (
                 <label key={k} className="f" htmlFor={`ac-${k}`}>{l}<input className="in" id={`ac-${k}`} autoComplete={ac || undefined} value={form[k]} onChange={e => set({ [k]: e.target.value })} /></label>
               ))}
-              <label className="f" htmlFor="ac-email">Email<input className="in" id="ac-email" value={me.email} readOnly aria-describedby="ac-email-note" /><span id="ac-email-note" className="sub">Your sign-in email. Contact us to change it.</span></label>
+              <label className="f" htmlFor="ac-email">Email<input className="in" id="ac-email" value={me.email} readOnly aria-describedby="ac-email-note" /><span id="ac-email-note" className="sub">Your sign-in email — change it below.</span></label>
             </div>
           </div>
           <div className="card pad0"><div className="card-h"><div><h3>Notification preferences</h3><span className="small muted">Choose how we keep you updated about jobs and orders. In-app updates are always on.</span></div></div>
@@ -65,6 +66,7 @@ export default function Account() {
             <button className="btn out" onClick={async () => { await signOut(); toast('Signed out'); nav('/'); }}>Sign out</button>
             <button className="btn pri" onClick={save} disabled={busy || !d}>{busy ? 'Saving…' : 'Save changes'}</button>
           </div>
+          <ChangeLogin />
         </div>
         <div className="card stack-sm panel"><h3>Your data</h3><p className="small muted">Your profile is shared only with Easy Appliances staff. Technicians see the name, phone and address on jobs assigned to them. Photos you upload are used only to diagnose your appliance.</p></div>
       </div>

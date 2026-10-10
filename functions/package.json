@@ -11,6 +11,7 @@
     "seed": "npm run build && node lib/seed.js",
     "set-role": "npm run build && node lib/set-role.js",
     "live-accounts": "npm run build && node lib/live-accounts.js",
+    "user": "npm run build && node lib/user.js",
     "test": "npm run build && node --test lib/",
     "deploy": "firebase deploy --only functions"
   },

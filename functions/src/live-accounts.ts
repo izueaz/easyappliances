@@ -8,6 +8,7 @@
 import './script-env';
 import { randomBytes } from 'crypto';
 import { auth } from './admin';
+import { ensureProfiles } from './accounts';
 import type { Role } from './shared/types';
 
 const ACCOUNTS: Array<{ uid: string; email: string; name: string; role: Role | null }> = [
@@ -33,6 +34,7 @@ async function main() {
     if (exists) await auth.updateUser(a.uid, { email: a.email, displayName: a.name, password: pw, emailVerified: true });
     else await auth.createUser({ uid: a.uid, email: a.email, displayName: a.name, password: pw, emailVerified: true });
     await auth.setCustomUserClaims(a.uid, a.role ? { role: a.role } : null);
+    await ensureProfiles(await auth.getUser(a.uid));
     rows.push(`  ${(a.role ?? 'customer').padEnd(10)} ${a.email.padEnd(28)} ${pw}`);
   }
   console.log('Live test accounts (shown once — save them in a password manager):');

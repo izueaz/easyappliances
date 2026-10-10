@@ -7,6 +7,7 @@
     "emulators:blaze": "firebase emulators:start --config firebase.blaze.json",
     "seed": "npm --prefix functions run seed -- --emulator",
     "set-role": "npm --prefix functions run set-role --",
+    "user": "npm --prefix functions run user --",
     "test:functions": "npm --prefix functions test",
     "test:rules": "npm --prefix tests test",
     "deploy:spark": "firebase deploy --only firestore,hosting",

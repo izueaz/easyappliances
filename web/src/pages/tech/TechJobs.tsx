@@ -16,6 +16,7 @@ import { Icon } from '../../ui/Icon';
 import { Loading, StatusBadge } from '../../ui/kit';
 import { errorText, useToast } from '../../ui/toast';
 import { NotesCard, PartsCard, StatusActions } from '../admin/JobWork';
+import { ChangeLogin } from '../../ui/ChangeLogin';
 
 export default function TechJobs() {
   const { user, name } = useAuth();
@@ -65,6 +66,7 @@ export default function TechJobs() {
           </div>
         );
       })}
+      <details className="card"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>My sign-in details</summary><div style={{ marginTop: 16 }}><ChangeLogin /></div></details>
     </section>
   );
 }

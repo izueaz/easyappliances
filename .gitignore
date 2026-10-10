@@ -9,7 +9,10 @@ functions/src/shared/
 !.env.example
 .firebaserc
 .secret.local
-serviceAccount*.json
+serviceAccount*
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+.secrets/
 web/dist/
 mobile/.expo/
 

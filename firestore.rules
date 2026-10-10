@@ -7,7 +7,8 @@ rules_version = '2';
 // The strict functions-based edition is firestore.blaze.rules (used with firebase.blaze.json).
 //
 // Roles are Auth custom claims (token.role = customer | technician | staff | admin). A user with no claim
-// is a customer. Claims can only be set with the Admin SDK (scripts/set-role.mjs), never from a browser.
+// is a customer. Claims can only be set with the Admin SDK (npm run set-role / npm run user), never from a browser.
+// users/{uid}.active == false blocks a user everywhere (checked in signedIn()).
 //
 // Known limits of rules-only security (also in CLAUDE.md):
 //  * Rules cannot loop over lists, so order line prices and photo URLs are not checked against the
@@ -17,7 +18,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn()  { return request.auth != null; }
+    function authed()    { return request.auth != null; }
+    // A user whose users/{uid} profile has active == false is blocked everywhere (admin "deactivate").
+    // No profile, or no `active` field, counts as active.
+    function profilePath(id) { return /databases/$(database)/documents/users/$(id); }
+    function activeUser() { return !exists(profilePath(request.auth.uid)) || get(profilePath(request.auth.uid)).data.get('active', true) != false; }
+    function signedIn()  { return authed() && activeUser(); }
     function role()      { return signedIn() ? request.auth.token.get('role', 'customer') : null; }
     function isStaff()   { return role() in ['staff', 'admin']; }
     function isAdmin()   { return role() == 'admin'; }
@@ -42,9 +48,34 @@ service cloud.firestore {
                     && request.resource.data.get('type', 'residential') in ['residential', 'commercial'];
       allow update: if (signedIn() && uid() == customerId
                         && request.resource.data.keys().hasOnly(customerKeys())
-                        && !changed().hasAny(['since', 'type']))
+                        && !changed().hasAny(['since', 'type'])
+                        // the profile email may only follow the verified sign-in email (after an email change)
+                        && (!changed().hasAny(['email']) || request.resource.data.email == request.auth.token.get('email', '')))
                     || isStaff();
       allow delete: if isAdmin();
+    }
+
+    // ---------- users (one profile per sign-in: name, email, role mirror, active) ----------
+    // The `role` field is only a display copy of the Auth custom claim. Claims — the real roles — can only be set
+    // with the Admin SDK (scripts on a trusted computer), and these rules never let a browser change `role`.
+    match /users/{userId} {
+      // Own profile is readable even when deactivated, so the app can explain why access is blocked.
+      allow read: if authed() && (uid() == userId || isAdmin());
+      // Self-registration creates a plain, active customer profile for the signed-in email.
+      allow create: if authed() && uid() == userId
+                    && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'active', 'createdAt'])
+                    && request.resource.data.role == 'customer'
+                    && request.resource.data.active == true
+                    && request.resource.data.email == request.auth.token.get('email', '');
+      // The user: email only, and only to their verified sign-in email.
+      // An admin: the active switch only, and never to lock themselves out.
+      allow update: if (signedIn() && uid() == userId
+                        && changed().hasOnly(['email'])
+                        && request.resource.data.email == request.auth.token.get('email', ''))
+                    || (isAdmin() && changed().hasOnly(['active'])
+                        && request.resource.data.active is bool
+                        && !(userId == uid() && request.resource.data.active == false));
+      allow delete: if false;                   // accounts are removed with the admin script / Firebase console
     }
 
     // ---------- technicians ----------

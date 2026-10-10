@@ -9,7 +9,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn()   { return request.auth != null; }
+    function authed()     { return request.auth != null; }
+    function profilePath(id) { return /databases/$(database)/documents/users/$(id); }
+    // users/{uid}.active == false blocks the user everywhere (same as the Spark rules).
+    function signedIn()   { return authed() && (!exists(profilePath(request.auth.uid)) || get(profilePath(request.auth.uid)).data.get('active', true) != false); }
     function role()       { return signedIn() ? request.auth.token.get('role', 'customer') : null; }
     function isStaff()    { return role() in ['staff', 'admin']; }
     function isAdmin()    { return role() == 'admin'; }
@@ -26,6 +29,20 @@ service cloud.firestore {
                         && !changed().hasAny(['since', 'type']))   // customers can’t re-type themselves
                     || isStaff();
       allow delete: if isAdmin();
+    }
+
+    // ---------- users (profile: name, email, role mirror, active) — same rules as the Spark edition ----------
+    match /users/{userId} {
+      allow read: if authed() && (uid() == userId || isAdmin());
+      allow create: if authed() && uid() == userId
+                    && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'active', 'createdAt'])
+                    && request.resource.data.role == 'customer' && request.resource.data.active == true
+                    && request.resource.data.email == request.auth.token.get('email', '');
+      allow update: if (signedIn() && uid() == userId && changed().hasOnly(['email'])
+                        && request.resource.data.email == request.auth.token.get('email', ''))
+                    || (isAdmin() && changed().hasOnly(['active']) && request.resource.data.active is bool
+                        && !(userId == uid() && request.resource.data.active == false));
+      allow delete: if false;
     }
 
     // ---------- technicians ----------

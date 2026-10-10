@@ -1,29 +1,35 @@
 /**
- * Firebase Auth session + role. The role is the custom claim set by the seed / `npm run set-role`;
+ * Firebase Auth session + role. The role is the custom claim set by `npm run set-role` on a trusted computer;
  * a user without a claim is a customer (same default as firestore.rules).
+ * users/{uid}.active == false (switched off by an admin) signs the user out — the rules block them anyway.
+ * After a verified email change, the profile emails are synced to the new sign-in email.
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword,
-  signOut as fbSignOut, updateProfile, type User,
+  EmailAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, updateProfile, verifyBeforeUpdateEmail, type User,
 } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import type { Customer, Role } from '@shared/types';
 import { auth, db } from '../lib/firebase';
 import { nowNZ } from '../lib/time';
 
-export interface Session { user: User | null; role: Role | null; name: string; loading: boolean }
+export interface Session { user: User | null; role: Role | null; name: string; loading: boolean; blocked: string }
 
 interface AuthApi extends Session {
   signIn(email: string, password: string): Promise<Role>;
   register(input: RegisterInput): Promise<void>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<void>;
+  /** Re-enter the current password, then change password and/or start an email change (confirmed by a link). */
+  changeLogin(input: { currentPassword: string; newEmail?: string; newPassword?: string }): Promise<{ emailLinkSentTo?: string; passwordChanged: boolean }>;
 }
 export interface RegisterInput {
   email: string; password: string; name: string; phone: string; address: string; suburb: string;
   type: 'residential' | 'commercial'; smsUpdates: boolean;
 }
+
+export const DEACTIVATED = 'This account has been deactivated. Please contact Easy Appliances on 09 555 0123 to restore access.';
 
 const AuthCtx = createContext<AuthApi | null>(null);
 
@@ -33,19 +39,38 @@ async function roleOf(user: User, force = false): Promise<Role> {
   return r === 'admin' || r === 'staff' || r === 'technician' ? r : 'customer';
 }
 
+/** Keep users/{uid}.email (and the customer profile) equal to the verified sign-in email. Rules allow only that value. */
+async function syncEmail(user: User, profileEmail: string | undefined) {
+  if (!user.email || profileEmail === user.email) return;
+  await updateDoc(doc(db, 'users', user.uid), { email: user.email }).catch(() => undefined);
+  const c = await getDoc(doc(db, 'customers', user.uid)).catch(() => null);
+  if (c?.exists() && (c.data() as Customer).email !== user.email) await updateDoc(c.ref, { email: user.email }).catch(() => undefined);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<Session>({ user: null, role: null, name: '', loading: true });
+  const [s, setS] = useState<Session>({ user: null, role: null, name: '', loading: true, blocked: '' });
+  const unsubProfile = useRef<() => void>();
 
   useEffect(() => onAuthStateChanged(auth, async (user) => {
-    if (!user) { setS({ user: null, role: null, name: '', loading: false }); return; }
+    unsubProfile.current?.(); unsubProfile.current = undefined;
+    if (!user) { setS(x => ({ user: null, role: null, name: '', loading: false, blocked: x.blocked })); return; }
     const role = await roleOf(user);
-    setS({ user, role, name: user.displayName || user.email || 'You', loading: false });
+    setS({ user, role, name: user.displayName || user.email || 'You', loading: false, blocked: '' });
+    // Watch the profile: deactivation by an admin takes effect immediately; email changes are synced.
+    unsubProfile.current = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+      const p = snap.data() as { active?: boolean; email?: string } | undefined;
+      if (p?.active === false) { setS(x => ({ ...x, blocked: DEACTIVATED })); void fbSignOut(auth); return; }
+      if (snap.exists()) void syncEmail(user, p?.email);
+    }, () => undefined);
   }), []);
 
   const api: AuthApi = {
     ...s,
     async signIn(email, password) {
+      setS(x => ({ ...x, blocked: '' }));
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const profile = await getDoc(doc(db, 'users', cred.user.uid)).catch(() => null);
+      if (profile?.exists() && profile.data().active === false) { await fbSignOut(auth); throw new Error(DEACTIVATED); }
       return roleOf(cred.user, true);
     },
     async register(i) {
@@ -57,10 +82,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         prefs: { push: i.smsUpdates, sms: i.smsUpdates, email: true },
       };
       await setDoc(doc(db, 'customers', cred.user.uid), profile);
-      setS({ user: cred.user, role: 'customer', name: i.name, loading: false });
+      await setDoc(doc(db, 'users', cred.user.uid), { email: cred.user.email ?? i.email.trim(), name: i.name, role: 'customer', active: true, createdAt: nowNZ() });
+      setS({ user: cred.user, role: 'customer', name: i.name, loading: false, blocked: '' });
     },
     async signOut() { await fbSignOut(auth); },
     async resetPassword(email) { await sendPasswordResetEmail(auth, email.trim()); },
+    async changeLogin({ currentPassword, newEmail, newPassword }) {
+      const user = auth.currentUser;
+      if (!user?.email) throw new Error('Sign in again first.');
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+      let passwordChanged = false;
+      if (newPassword) { await updatePassword(user, newPassword); passwordChanged = true; }
+      let emailLinkSentTo: string | undefined;
+      if (newEmail && newEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+        // The email only changes when the link sent to the NEW address is clicked; profiles sync at the next sign-in.
+        await verifyBeforeUpdateEmail(user, newEmail.trim());
+        emailLinkSentTo = newEmail.trim();
+      }
+      return { emailLinkSentTo, passwordChanged };
+    },
   };
   return <AuthCtx.Provider value={api}>{children}</AuthCtx.Provider>;
 }

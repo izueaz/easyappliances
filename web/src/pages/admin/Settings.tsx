@@ -6,7 +6,9 @@ import { db } from '../../lib/firebase';
 import { useAuth } from '../../data/auth';
 import { useStore } from '../../data/store';
 import { BACKEND_MODE, USE_EMULATOR, cloudinary, emailjs, stripeLinks } from '../../lib/env';
-import { Avatar, FieldError, IBox, PageHead } from '../../ui/kit';
+import { FieldError, IBox, PageHead } from '../../ui/kit';
+import { ChangeLogin } from '../../ui/ChangeLogin';
+import { UsersCard } from './UsersCard';
 import { errorText, useToast } from '../../ui/toast';
 import type { IconName } from '../../ui/Icon';
 
@@ -14,8 +16,8 @@ const TEXT: Array<[keyof BusinessSettings, string]> = [['name', 'Business name']
 const NUM: Array<[keyof BusinessSettings, string]> = [['callOutFee', 'Call-out fee ($)'], ['installationFee', 'Installation fee ($)'], ['freeDeliveryOver', 'Free delivery over ($)'], ['expressDelivery', 'Express delivery ($)']];
 
 export default function Settings() {
-  const { settings, technicians } = useStore();
-  const { role, name, user } = useAuth();
+  const { settings } = useStore();
+  const { role } = useAuth();
   const toast = useToast();
   const admin = role === 'admin';
   const [d, setD] = useState<Record<string, string> | null>(null);
@@ -53,21 +55,17 @@ export default function Settings() {
           </fieldset>
           <FieldError msg={error} />
         </form>
-        <div className="card pad0">
-          <div className="card-h"><div><h3>Users &amp; roles</h3><span className="small muted">Roles are Firebase Auth custom claims (admin, staff, technician, customer), enforced by the Firestore rules.</span></div></div>
-          <div className="tbl-wrap"><table className="t"><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            <tr><td><span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><Avatar name={name} size={32} /><span><strong>{name}</strong><span className="sub">{user?.email} (you)</span></span></span></td><td><span className="pill info">{role === 'admin' ? 'Admin' : 'Office staff'}</span></td><td className="muted">{role === 'admin' ? 'Everything, including settings' : 'Requests, schedule, customers, shop'}</td></tr>
-            {technicians.map(t => <tr key={t.id}><td><span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><Avatar name={t.name} size={32} /><strong>{t.name}</strong></span></td><td><span className="pill">Technician</span></td><td className="muted">Own jobs: status, parts, notes (web /tech now, Android app next)</td></tr>)}
-          </tbody></table></div>
-          <div className="stack-sm" style={{ padding: '16px 24px', borderTop: '1px solid var(--line-soft)' }}>
-            <strong className="small">Change someone’s role</strong>
-            <span className="small muted">{BACKEND_MODE === 'spark'
-              ? 'On the free plan roles are set from a trusted computer (never from the browser). Ask the system owner to run:'
-              : 'Use the setUserRole function, or run:'}</span>
-            <code className="small" style={{ background: 'var(--bg)', padding: '8px 12px', borderRadius: 8 }}>npm run set-role -- person@example.com staff --yes</code>
-            <span className="small muted">Roles: customer · technician · staff · admin. The person must sign out and in again.</span>
-          </div>
+        <UsersCard />
+        <div className="card stack-sm">
+          <h3>Roles, new accounts and locked-out users</h3>
+          <span className="small muted">Roles are Firebase Auth custom claims (admin, staff, technician, customer), enforced by the Firestore rules.
+            They can only be set from a trusted computer with the admin script — never from a browser.</span>
+          <code className="small" style={{ background: 'var(--bg)', padding: '8px 12px', borderRadius: 8 }}>npm run user -- create person@example.com --name "Full Name" --yes{'\n'}npm run set-role -- person@example.com staff --yes</code>
+          <span className="small muted">Locked out? 1) the person uses “Forgot password?” · 2) you click “Send password reset email” above ·
+            3) wrong or lost email address: the owner runs <code>npm run user -- update old@x.nz --email new@x.nz --yes</code> ·
+            4) to block someone, switch their account off above.</span>
         </div>
+        <ChangeLogin />
         <div className="card stack"><h3>Connected services</h3>
           <div className="grid g3">{INT.map(([i, n, x, st, k]) => <div key={n} className="card flat stack-sm" style={{ padding: 16 }}><div className="between"><IBox icon={i} /><span className={`pill ${k}`}>{st}</span></div><strong>{n}</strong><span className="small muted">{x}</span></div>)}</div>
         </div>

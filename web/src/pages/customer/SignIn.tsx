@@ -17,7 +17,7 @@ const DEMO: Array<[string, string]> = [
 export const homeFor = (role: Role | null) => (isStaffRole(role) ? '/admin' : role === 'technician' ? '/tech' : '/dashboard');
 
 export default function SignIn() {
-  const { user, role, signIn, resetPassword } = useAuth();
+  const { user, role, signIn, resetPassword, blocked } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
@@ -64,7 +64,7 @@ export default function SignIn() {
         <label className="f" htmlFor="si-pw">Password
           <input className="in" id="si-pw" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         </label>
-        <FieldError msg={error} />
+        <FieldError msg={error || blocked} />
         <button className="btn pri block" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <div className="between small"><button type="button" className="linkish small" onClick={forgot}>Forgot password?</button>
           <span className="muted">New here? <Link to="/register">Create an account</Link></span></div>
