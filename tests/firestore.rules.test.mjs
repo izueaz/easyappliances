@@ -1,6 +1,5 @@
-// Security-rules tests — run against the Firestore emulator.
-//   cd tests && npm install && npx firebase emulators:exec --only firestore "node --test"
-// (Not executed when this package was generated: the build sandbox could not download the emulator.)
+// Security-rules tests for the BLAZE edition (firestore.blaze.rules) — run against the Firestore emulator.
+//   cd tests && npm test            (the Spark edition is tested in spark.rules.test.mjs)
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
@@ -8,7 +7,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 let env;
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-easy-appliances', firestore: { rules: readFileSync('../firestore.rules', 'utf8') } });
+  env = await initializeTestEnvironment({ projectId: 'demo-ea-blaze', firestore: { rules: readFileSync('../firestore.blaze.rules', 'utf8') } });
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'jobs/j1'), { customerId: 'sarah', technicianId: 'james', status: 'assigned', slots: [{ date: '2026-10-09', window: '8:00 – 10:00 am' }] });
@@ -45,6 +44,14 @@ test('shop: published products are public, orders are server-only', async () => 
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'products/hidden')));
   await assertFails(setDoc(doc(as('sarah', 'customer'), 'orders/o1'), { customerId: 'sarah', total: 1 }));
   await assertFails(updateDoc(doc(as('sarah', 'customer'), 'products/p1'), { price: 1 }));
+});
+test('internal notes: office + assigned technician only', async () => {
+  const note = { by: 'Mere', at: '2026-10-10T09:00:00+13:00', text: 'Gate code 1234' };
+  await assertSucceeds(setDoc(doc(as('mere', 'staff'), 'jobs/j1/internal/n1'), note));
+  // earlier test re-assigned j1 from james to sam
+  await assertSucceeds(getDoc(doc(as('sam', 'technician'), 'jobs/j1/internal/n1')));
+  await assertFails(getDoc(doc(as('james', 'technician'), 'jobs/j1/internal/n1')));
+  await assertFails(getDoc(doc(as('sarah', 'customer'), 'jobs/j1/internal/n1')));
 });
 test('messages log is written by functions only', async () => {
   await assertFails(setDoc(doc(as('mere', 'staff'), 'messages/m1'), { customerId: 'sarah', text: 'hi' }));

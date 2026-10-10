@@ -1,63 +1,143 @@
 rules_version = '2';
-// Easy Appliances — Firestore security rules.
-// Roles come from Firebase Auth custom claims set by the setUserRole callable:
-//   request.auth.token.role in ['customer','technician','staff','admin']
-// Writes that must be trusted (job numbers, notifications, order payment) are done by
-// Cloud Functions with the Admin SDK, which bypasses these rules.
+// Easy Appliances — Firestore security rules, SPARK edition (no Cloud Functions).
+//
+// There is no trusted server, so the rules themselves enforce what the functions used to:
+// job/order numbers (counter bump + matching number), the job status machine and its timeline,
+// the shape of every document a customer can create, and who may read what.
+// The strict functions-based edition is firestore.blaze.rules (used with firebase.blaze.json).
+//
+// Roles are Auth custom claims (token.role = customer | technician | staff | admin). A user with no claim
+// is a customer. Claims can only be set with the Admin SDK (scripts/set-role.mjs), never from a browser.
+//
+// Known limits of rules-only security (also in CLAUDE.md):
+//  * Rules cannot loop over lists, so order line prices and photo URLs are not checked against the
+//    catalogue / Cloudinary. Staff verify an order before marking it paid.
+//  * A signed-in customer can bump a counter without creating a job (a gap in the number sequence).
+//  * Technician documents (incl. phone) are readable by every signed-in user.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn()   { return request.auth != null; }
-    function role()       { return signedIn() ? request.auth.token.get('role', 'customer') : null; }
-    function isStaff()    { return role() in ['staff', 'admin']; }
-    function isAdmin()    { return role() == 'admin'; }
-    function isTech()     { return role() == 'technician'; }
-    function uid()        { return request.auth.uid; }
-    function changed()    { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function signedIn()  { return request.auth != null; }
+    function role()      { return signedIn() ? request.auth.token.get('role', 'customer') : null; }
+    function isStaff()   { return role() in ['staff', 'admin']; }
+    function isAdmin()   { return role() == 'admin'; }
+    function isTech()    { return role() == 'technician'; }
+    function isCustomer(){ return role() == 'customer'; }
+    function uid()       { return request.auth.uid; }
+    function changed()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function counterNow(name)   { return get(/databases/$(database)/documents/counters/$(name)).data.next; }
+    function counterAfter(name) { return getAfter(/databases/$(database)/documents/counters/$(name)).data.next; }
+    function jobOf(jobId)       { return get(/databases/$(database)/documents/jobs/$(jobId)).data; }
 
     // ---------- customers ----------
+    function customerKeys() {
+      return ['name', 'email', 'phone', 'address', 'suburb', 'city', 'postcode', 'type', 'since', 'prefs', 'fcmTokens'];
+    }
     match /customers/{customerId} {
-      allow read: if signedIn() && (uid() == customerId || isStaff() || isTech());
+      // Technicians do not read customer profiles: the job carries the name, phone and address they need.
+      allow read: if signedIn() && (uid() == customerId || isStaff());
       allow create: if signedIn() && uid() == customerId
-                    && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs']);
+                    && request.resource.data.keys().hasOnly(customerKeys())
+                    && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs'])
+                    && request.resource.data.get('type', 'residential') in ['residential', 'commercial'];
       allow update: if (signedIn() && uid() == customerId
-                        && !changed().hasAny(['since', 'type']))   // customers can’t re-type themselves
+                        && request.resource.data.keys().hasOnly(customerKeys())
+                        && !changed().hasAny(['since', 'type']))
                     || isStaff();
       allow delete: if isAdmin();
     }
 
     // ---------- technicians ----------
     match /technicians/{techId} {
-      allow read: if signedIn();                                  // name & rating shown on job tracking
+      allow read: if signedIn();
       allow update: if isStaff() || (isTech() && uid() == techId && changed().hasOnly(['status', 'fcmTokens']));
       allow create, delete: if isAdmin();
     }
 
     // ---------- jobs ----------
+    function jobKeys() {
+      return ['jobNo', 'customerId', 'customerName', 'phone', 'address', 'suburb', 'appliance', 'brand', 'model', 'year',
+              'fault', 'errorCode', 'photoCount', 'photoUrls', 'photoPaths', 'slots', 'confirmedSlot', 'technicianId',
+              'technicianName', 'status', 'createdAt', 'updatedAt', 'timeline', 'parts', 'notify', 'payment'];
+    }
+    // The only legal status moves (mirrors NEXT_STATUS in shared/constants.ts).
+    function statusMoveOk() {
+      let a = resource.data.status;
+      let b = request.resource.data.status;
+      return a == b
+          || (a == 'new' && b in ['assigned', 'cancelled'])
+          || (a == 'assigned' && b in ['in_progress', 'cancelled', 'new'])
+          || (a == 'in_progress' && b in ['awaiting_parts', 'completed'])
+          || (a == 'awaiting_parts' && b in ['in_progress', 'completed'])
+          || (a == 'cancelled' && b == 'new');
+    }
+    function statusChanged() { return request.resource.data.status != resource.data.status; }
+    // A status change appends exactly one timeline entry for the new status; otherwise the timeline is untouched.
+    function timelineOk() {
+      let t = request.resource.data.timeline;
+      let old = resource.data.timeline;
+      return (!statusChanged() && t == old)
+          || (statusChanged() && t.size() == old.size() + 1 && t[0:old.size()] == old
+              && t[old.size()].status == request.resource.data.status);
+    }
+    function newJobOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(jobKeys())
+          && d.keys().hasAll(['jobNo', 'customerId', 'customerName', 'phone', 'address', 'appliance', 'fault', 'photoCount',
+                              'slots', 'status', 'createdAt', 'updatedAt', 'timeline', 'parts', 'notify', 'payment'])
+          && (d.customerId == uid() || isStaff())        // staff may book on a customer's behalf (phone bookings)
+          && d.status == 'new'
+          && d.get('technicianId', null) == null && d.get('technicianName', null) == null && d.get('confirmedSlot', null) == null
+          && d.parts == []
+          && d.timeline.size() == 1 && d.timeline[0].status == 'new'
+          && d.fault is string && d.fault.size() >= 10 && d.fault.size() <= 2000
+          && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 3
+          && d.photoCount is int && d.photoCount >= 0 && d.photoCount <= 10
+          && d.get('photoUrls', []).size() == d.photoCount
+          && d.payment.status == 'unpaid'
+          && d.payment.callOut == get(/databases/$(database)/documents/settings/business).data.callOutFee
+          // sequential number: this job takes the counter's current value and bumps it by one in the same commit
+          && d.jobNo == 'EA-' + string(counterNow('jobs'))
+          && counterAfter('jobs') == counterNow('jobs') + 1;
+    }
     match /jobs/{jobId} {
       allow read: if signedIn() && (
                     isStaff()
                  || resource.data.customerId == uid()
                  || (isTech() && resource.data.technicianId == uid()));
 
-      // Customers create their own request; server assigns jobNo & sends notifications.
-      allow create: if signedIn()
-                    && request.resource.data.customerId == uid()
-                    && request.resource.data.status == 'new'
-                    && request.resource.data.technicianId == null
-                    && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 3
-                    && request.resource.data.photoCount <= 10
-                    && request.resource.data.fault is string && request.resource.data.fault.size() >= 10;
+      allow create: if signedIn() && (isCustomer() || isStaff()) && newJobOk();
 
-      allow update: if isStaff()
-                    // a technician updates only their own job's working fields
-                    || (isTech() && resource.data.technicianId == uid()
-                        && changed().hasOnly(['status', 'notes', 'parts', 'timeline', 'updatedAt'])
-                        && request.resource.data.status in ['in_progress', 'awaiting_parts', 'completed'])
-                    // a customer may only edit preferred slots/notify prefs while the job is still new
-                    || (resource.data.customerId == uid() && resource.data.status == 'new'
-                        && changed().hasOnly(['slots', 'notify', 'updatedAt']));
+      allow update:
+        // office: assign / re-assign / progress / bill. Identity fields are frozen.
+        if (isStaff()
+            && !changed().hasAny(['jobNo', 'customerId', 'customerName', 'createdAt'])
+            && statusMoveOk() && timelineOk()
+            // a technician is only (re)assigned together with a confirmed slot and the 'assigned' status
+            && (request.resource.data.technicianId == resource.data.technicianId
+                || request.resource.data.technicianId == null
+                || (request.resource.data.status == 'assigned'
+                    && request.resource.data.confirmedSlot != null
+                    && request.resource.data.technicianName is string)))
+        // the assigned technician: working fields only, never payment or assignment
+        || (isTech() && resource.data.technicianId == uid()
+            && changed().hasOnly(['status', 'parts', 'timeline', 'updatedAt'])
+            && request.resource.data.status in ['in_progress', 'awaiting_parts', 'completed']
+            && statusMoveOk() && timelineOk())
+        // the customer: preferred slots / notification prefs while the job is still new
+        || (resource.data.customerId == uid() && resource.data.status == 'new'
+            && changed().hasOnly(['slots', 'notify', 'updatedAt'])
+            && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 3);
       allow delete: if isAdmin();
+
+      // Internal notes: office + the assigned technician only (a customer can read the whole job document).
+      match /internal/{noteId} {
+        allow read: if isStaff() || (isTech() && jobOf(jobId).technicianId == uid());
+        allow create: if (isStaff() || (isTech() && jobOf(jobId).technicianId == uid()))
+                      && request.resource.data.keys().hasOnly(['by', 'at', 'text'])
+                      && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+        allow update, delete: if isAdmin();
+      }
     }
 
     // ---------- shop ----------
@@ -65,30 +145,81 @@ service cloud.firestore {
       allow read: if resource.data.published == true || isStaff();
       allow write: if isStaff();
     }
+
+    function orderKeys() {
+      return ['orderNo', 'customerId', 'customerName', 'items', 'subtotal', 'delivery', 'installation', 'total',
+              'address', 'deliveryOption', 'payment', 'fulfilment', 'createdAt', 'updatedAt'];
+    }
+    function newOrderOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(orderKeys())
+          && d.keys().hasAll(['orderNo', 'customerId', 'customerName', 'items', 'subtotal', 'delivery', 'installation',
+                              'total', 'address', 'deliveryOption', 'payment', 'fulfilment', 'createdAt'])
+          && d.customerId == uid()
+          && d.items is list && d.items.size() >= 1 && d.items.size() <= 20
+          && d.deliveryOption in ['standard', 'express', 'collect']
+          && d.subtotal > 0 && d.delivery >= 0 && d.installation >= 0
+          && math.abs(d.total - (d.subtotal + d.delivery + d.installation)) < 0.005
+          && d.fulfilment == 'new'
+          && d.payment.keys().hasOnly(['status', 'method', 'provider', 'mode', 'intentId'])
+          && d.payment.status == 'pending' && d.payment.provider == 'stripe' && d.payment.get('mode', 'test') == 'test'
+          && d.orderNo == 'SO-' + string(counterNow('orders'))
+          && counterAfter('orders') == counterNow('orders') + 1;
+    }
     match /orders/{orderId} {
       allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
-      allow create: if false;                                     // only createCheckout (Admin SDK)
-      allow update: if isStaff() && changed().hasOnly(['fulfilment', 'updatedAt']);
+      // The total is NOT re-priced from the catalogue (rules cannot loop): staff check it before marking the order paid.
+      allow create: if signedIn() && isCustomer() && newOrderOk();
+      allow update: if isStaff() && changed().hasOnly(['fulfilment', 'payment', 'updatedAt'])
+                    && request.resource.data.fulfilment in ['new', 'packed', 'out_for_delivery', 'delivered']
+                    && request.resource.data.payment.status in ['pending', 'paid', 'failed', 'refunded'];
       allow delete: if isAdmin();
     }
 
-    // ---------- communications ----------
+    // ---------- communications / in-app alerts ----------
+    function messageOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['at', 'channel', 'customerId', 'recipient', 'to', 'jobNo', 'orderNo', 'template', 'text',
+                               'status', 'providerId', 'read'])
+          && d.keys().hasAll(['at', 'channel', 'customerId', 'recipient', 'to', 'template', 'text', 'status'])
+          && d.channel in ['email', 'inapp']              // no SMS / push without a server
+          && d.status in ['sent', 'failed']
+          && d.text is string && d.text.size() <= 1000
+          && d.get('read', false) == false;
+    }
     match /messages/{messageId} {
       allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
-      allow write: if false;                                      // written by functions/notify.ts only
+      // Office can message any customer; a customer can only log their own booking / order confirmation.
+      allow create: if signedIn() && messageOk()
+                    && (isStaff()
+                        || (request.resource.data.customerId == uid()
+                            && request.resource.data.template in ['booking_received', 'order_placed']));
+      // The recipient may only mark an alert as read.
+      allow update: if signedIn() && resource.data.customerId == uid() && changed().hasOnly(['read'])
+                    && request.resource.data.read is bool;
+      allow delete: if isAdmin();
     }
     match /enquiries/{id} {
-      allow create: if signedIn() && request.resource.data.message is string && request.resource.data.message.size() < 5000;
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['at', 'customerId', 'name', 'email', 'subject', 'jobNo', 'message', 'status'])
+                    && request.resource.data.customerId == uid()
+                    && request.resource.data.status == 'open'
+                    && request.resource.data.message is string && request.resource.data.message.size() < 5000;
       allow read, update: if isStaff();
     }
 
     // ---------- config ----------
     match /settings/{doc} {
-      allow read: if true;
+      allow read: if true;                       // public business info only — never put keys or secrets here
       allow write: if isAdmin();
     }
-    match /counters/{doc} {
-      allow read, write: if false;                                // functions only
+    match /counters/{name} {
+      allow read: if signedIn();
+      // +1 at a time, only for the two sequences. The matching job/order create rule ties the number to the bump.
+      allow update: if signedIn() && name in ['jobs', 'orders']
+                    && request.resource.data.keys().hasOnly(['next'])
+                    && request.resource.data.next == resource.data.next + 1;
+      allow create, delete: if false;            // seeded by the seed script / admin
     }
   }
 }

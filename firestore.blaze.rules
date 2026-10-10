@@ -1,0 +1,105 @@
+rules_version = '2';
+// BLAZE edition — use together with the Cloud Functions in functions/ (firebase.blaze.json).
+// The Spark-plan rules (no functions) are in firestore.rules.
+// Easy Appliances — Firestore security rules.
+// Roles come from Firebase Auth custom claims set by the setUserRole callable:
+//   request.auth.token.role in ['customer','technician','staff','admin']
+// Writes that must be trusted (job numbers, notifications, order payment) are done by
+// Cloud Functions with the Admin SDK, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn()   { return request.auth != null; }
+    function role()       { return signedIn() ? request.auth.token.get('role', 'customer') : null; }
+    function isStaff()    { return role() in ['staff', 'admin']; }
+    function isAdmin()    { return role() == 'admin'; }
+    function isTech()     { return role() == 'technician'; }
+    function uid()        { return request.auth.uid; }
+    function changed()    { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---------- customers ----------
+    match /customers/{customerId} {
+      allow read: if signedIn() && (uid() == customerId || isStaff() || isTech());
+      allow create: if signedIn() && uid() == customerId
+                    && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs']);
+      allow update: if (signedIn() && uid() == customerId
+                        && !changed().hasAny(['since', 'type']))   // customers can’t re-type themselves
+                    || isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ---------- technicians ----------
+    match /technicians/{techId} {
+      allow read: if signedIn();                                  // name & rating shown on job tracking
+      allow update: if isStaff() || (isTech() && uid() == techId && changed().hasOnly(['status', 'fcmTokens']));
+      allow create, delete: if isAdmin();
+    }
+
+    // ---------- jobs ----------
+    match /jobs/{jobId} {
+      allow read: if signedIn() && (
+                    isStaff()
+                 || resource.data.customerId == uid()
+                 || (isTech() && resource.data.technicianId == uid()));
+
+      // Customers create their own request; server assigns jobNo & sends notifications.
+      allow create: if signedIn()
+                    && request.resource.data.customerId == uid()
+                    && request.resource.data.status == 'new'
+                    && request.resource.data.technicianId == null
+                    && request.resource.data.slots.size() >= 1 && request.resource.data.slots.size() <= 3
+                    && request.resource.data.photoCount <= 10
+                    && request.resource.data.fault is string && request.resource.data.fault.size() >= 10;
+
+      allow update: if isStaff()
+                    // a technician updates only their own job's working fields
+                    || (isTech() && resource.data.technicianId == uid()
+                        && changed().hasOnly(['status', 'notes', 'parts', 'timeline', 'updatedAt'])
+                        && request.resource.data.status in ['in_progress', 'awaiting_parts', 'completed'])
+                    // a customer may only edit preferred slots/notify prefs while the job is still new
+                    || (resource.data.customerId == uid() && resource.data.status == 'new'
+                        && changed().hasOnly(['slots', 'notify', 'updatedAt']));
+      allow delete: if isAdmin();
+
+      // Internal notes: office + the assigned technician only (a customer can read their whole job document).
+      match /internal/{noteId} {
+        allow read: if isStaff() || (isTech() && get(/databases/$(database)/documents/jobs/$(jobId)).data.technicianId == uid());
+        allow create: if (isStaff() || (isTech() && get(/databases/$(database)/documents/jobs/$(jobId)).data.technicianId == uid()))
+                      && request.resource.data.keys().hasOnly(['by', 'at', 'text'])
+                      && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ---------- shop ----------
+    match /products/{productId} {
+      allow read: if resource.data.published == true || isStaff();
+      allow write: if isStaff();
+    }
+    match /orders/{orderId} {
+      allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
+      allow create: if false;                                     // only createCheckout (Admin SDK)
+      allow update: if isStaff() && changed().hasOnly(['fulfilment', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- communications ----------
+    match /messages/{messageId} {
+      allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
+      allow write: if false;                                      // written by functions/notify.ts only
+    }
+    match /enquiries/{id} {
+      allow create: if signedIn() && request.resource.data.message is string && request.resource.data.message.size() < 5000;
+      allow read, update: if isStaff();
+    }
+
+    // ---------- config ----------
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /counters/{doc} {
+      allow read, write: if false;                                // functions only
+    }
+  }
+}

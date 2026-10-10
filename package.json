@@ -4,11 +4,12 @@
   "engines": { "node": "20" },
   "scripts": {
     "emulators": "firebase emulators:start",
+    "emulators:blaze": "firebase emulators:start --config firebase.blaze.json",
     "seed": "npm --prefix functions run seed",
     "test:functions": "npm --prefix functions test",
     "test:rules": "npm --prefix tests test",
     "deploy:spark": "firebase deploy --only firestore,hosting",
-    "deploy:blaze": "firebase deploy --only firestore,storage,functions,hosting"
+    "deploy:blaze": "firebase deploy --config firebase.blaze.json --only firestore,storage,functions,hosting"
   },
   "devDependencies": {
     "firebase-tools": "15.32.1"

@@ -7,6 +7,8 @@
 
 export type Role = 'customer' | 'staff' | 'technician' | 'admin';
 export type Channel = 'push' | 'sms' | 'email';
+/** What a `messages` log row can be. 'inapp' = the Spark-plan alert shown by a Firestore listener. */
+export type MessageChannel = Channel | 'inapp';
 export type ISODate = string;   // "2026-10-08T09:14:00+13:00"
 export type YMD = string;       // "2026-10-08"
 
@@ -47,8 +49,9 @@ export interface Job {
   appliance: string; brand: string; model: string; year: string | number;
   fault: string; errorCode: string;
   photoCount: number;
-  photoPaths?: string[];          // Storage paths jobs/{jobId}/photos/* (production)
-  photos?: string[];              // inline data URLs — prototype only
+  photoPaths?: string[];          // Storage paths jobs/{jobId}/photos/* (Blaze: Firebase Storage)
+  photoUrls?: string[];           // https URLs of Cloudinary uploads (Spark)
+  photos?: string[];              // inline data URLs — prototype only; never written by the apps
   slots: Slot[];                  // up to 3 preferred slots, in order
   confirmedSlot: Slot | null;
   technicianId: string | null; technicianName: string | null;
@@ -56,10 +59,15 @@ export interface Job {
   createdAt: ISODate; updatedAt: ISODate;
   timeline: TimelineEntry[];
   parts: PartLine[];
-  notes: Note[];                  // internal — hidden from customers in the UI
+  /** @deprecated Firestore cannot hide a field from the customer who owns the job.
+   *  Internal notes now live in the subcollection jobs/{jobId}/internal/{noteId} (see InternalNote). */
+  notes?: Note[];
   notify: NotifyPrefs;
   payment: { status: 'unpaid' | 'deposit_requested' | 'paid'; callOut: number; paidAt?: ISODate; method?: string; intentId?: string };
 }
+
+/** jobs/{jobId}/internal/{noteId} — office/technician notes; customers cannot read this subcollection */
+export type InternalNote = Note;
 
 /** products/{productId} */
 export interface Product {
@@ -81,19 +89,20 @@ export interface Order {
   items: OrderItem[];
   subtotal: number; delivery: number; installation: number; total: number;
   address: string; deliveryOption: 'standard' | 'express' | 'collect';
-  payment: { status: 'pending' | 'paid' | 'failed' | 'refunded'; method: string; provider: 'stripe'; intentId?: string; mode?: 'test' | 'live' };
+  payment: { status: 'pending' | 'paid' | 'failed' | 'refunded'; method: string; provider: 'stripe'; intentId?: string; mode?: 'test' | 'live'; paidAt?: ISODate };
   fulfilment: Fulfilment;
   createdAt: ISODate; updatedAt?: ISODate;
 }
 
 /** messages/{messageId} — communications log (FR: every notification logged per customer/job/issue) */
 export interface Message {
-  at: ISODate; channel: Channel;
+  at: ISODate; channel: MessageChannel;
   customerId: string; recipient: string; to: string;
   jobNo: string | null; orderNo: string | null;
   template: string; text: string;
   status: 'sent' | 'delivered' | 'opened' | 'failed';
   providerId?: string;            // Twilio SID / SendGrid id / FCM message id
+  read?: boolean;                 // in-app alerts: false until the customer opens it (Spark)
 }
 
 /** enquiries/{id} — help & support contact form */

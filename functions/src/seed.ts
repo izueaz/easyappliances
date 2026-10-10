@@ -16,7 +16,16 @@ async function main() {
   const seed = JSON.parse(readFileSync(join(__dirname, '..', '..', 'seed', 'seed.json'), 'utf8')) as Record<string, Array<Record<string, unknown> & { id: string }>>;
   const batch = db.batch(); let n = 0;
   for (const [collection, docs] of Object.entries(seed)) {
-    for (const { id, ...data } of docs) { batch.set(db.collection(collection).doc(id), data); n++; }
+    for (const { id, ...data } of docs) {
+      if (collection === 'jobs') {
+        // Internal notes go to jobs/{id}/internal (customers cannot read it); inline photos are prototype-only.
+        const { notes, photos: _photos, ...job } = data as Record<string, unknown> & { notes?: Array<Record<string, unknown>> };
+        batch.set(db.collection(collection).doc(id), { ...job, photoUrls: [] }); n++;
+        for (const note of notes ?? []) { batch.set(db.collection(`jobs/${id}/internal`).doc(), note); n++; }
+        continue;
+      }
+      batch.set(db.collection(collection).doc(id), data); n++;
+    }
   }
   batch.set(db.doc('counters/jobs'), { next: 1049 });
   batch.set(db.doc('counters/orders'), { next: 2322 });
