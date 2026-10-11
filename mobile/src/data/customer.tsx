@@ -6,8 +6,9 @@ import { watchAlerts, type Alert } from '@core/alerts';
 import type { NativePhoto } from '@core/types';
 import type { BusinessSettings, Customer, Job, NotifyPrefs, Slot } from '@shared/types';
 import { collection, doc, query, where } from 'firebase/firestore';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db } from '../lib/firebase';
+import { newItemTracker, notificationsReady, phoneNotify } from '../lib/local-notify';
 import { useAuth } from './auth';
 import { useLiveDoc, useLiveQuery, type Live, type WithId } from './live';
 
@@ -36,7 +37,24 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const settings = useLiveDoc<BusinessSettings>(uid ? doc(db, 'settings', 'business') : null, 'settings');
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [draft, setDraft] = useState<BookingDraft>(blank);
-  useEffect(() => (uid ? watchAlerts(uid, setAlerts, 50) : undefined), [uid]);
+  // A new unread in-app alert (status change, payment, message from the office) also shows as a phone notification.
+  const jobsRef = useRef(jobs.data);
+  useEffect(() => { jobsRef.current = jobs.data; }, [jobs.data]);
+  useEffect(() => {
+    if (!uid) return;
+    void notificationsReady();
+    const track = newItemTracker<Alert>(a => a.id);
+    return watchAlerts(uid, list => {
+      setAlerts(list);
+      const { fresh, summary } = track(list.filter(a => a.channel === 'inapp' && a.read === false));
+      if (summary) void phoneNotify('Easy Appliances', `You have ${fresh.length} new updates.`, '/customer/alerts');
+      else fresh.forEach(a => {
+        const id = a.jobId ?? jobsRef.current.find(j => j.jobNo === a.jobNo)?.id;
+        void phoneNotify(a.jobNo ? `Job ${a.jobNo}` : a.orderNo ? `Order ${a.orderNo}` : 'Easy Appliances', a.text,
+          id ? `/customer/job/${id}` : '/customer/alerts');
+      });
+    }, 50);
+  }, [uid]);
 
   const value = useMemo<CustomerData>(() => ({
     me, jobs, settings, alerts, draft,

@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AuthProvider } from '../data/auth';
+import { useNotificationTaps } from '../lib/local-notify';
 import { colors } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -17,7 +18,11 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
+      <NotificationTaps />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
     </AuthProvider>
   );
 }
+
+/** Rendered next to the navigator so a tapped notification can open its screen (cold start included). */
+function NotificationTaps() { useNotificationTaps(); return null; }
