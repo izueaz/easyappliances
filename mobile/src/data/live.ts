@@ -47,6 +47,12 @@ export function queueWrite(work: Promise<unknown>, onError: (e: unknown) => void
   return Promise.race([settled, new Promise<void>(r => setTimeout(r, ms))]);
 }
 
+/** Re-render every minute so relative times ("5 min ago") stay current while a screen is open. */
+export function useMinuteTick(): void {
+  const [, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick(n => n + 1), 60000); return () => clearInterval(t); }, []);
+}
+
 /** App-wide count of this phone's writes that the server hasn't confirmed yet (any screen, any collection). */
 const outstanding = new Set<Promise<unknown>>();
 const listeners = new Set<() => void>();

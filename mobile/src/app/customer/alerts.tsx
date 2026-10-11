@@ -5,11 +5,13 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCustomer } from '../../data/customer';
 import { ago } from '../../data/domain';
+import { useMinuteTick } from '../../data/live';
 import { Body, Button, Card, H1, Screen, Small } from '../../ui/kit';
 import { colors, space } from '../../ui/theme';
 
 export default function Alerts() {
   const { alerts, jobs } = useCustomer();
+  useMinuteTick();
   const unreadIds = alerts.filter(a => a.channel === 'inapp' && a.read === false).map(a => a.id).join(',');
   useEffect(() => {
     if (!unreadIds) return;

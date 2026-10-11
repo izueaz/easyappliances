@@ -7,13 +7,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../data/auth';
 import { useCustomer } from '../../data/customer';
 import { OPEN, STATUS, ago, firstName, jobTotal } from '../../data/domain';
-import type { WithId } from '../../data/live';
+import { useMinuteTick, type WithId } from '../../data/live';
 import { Banner, Body, Button, Card, H1, H2, Loading, Pill, Row, Screen, Small, SyncBanner, Wordmark } from '../../ui/kit';
 import { colors, font, radius, space } from '../../ui/theme';
 
 export default function CustomerHome() {
   const { name, signOut } = useAuth();
   const { me, jobs, alerts } = useCustomer();
+  useMinuteTick();
   const active = jobs.data.filter(OPEN).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = jobs.data.filter(j => !OPEN(j)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const next = active.filter(j => j.confirmedSlot).sort((a, b) => a.confirmedSlot!.date.localeCompare(b.confirmedSlot!.date))[0];
