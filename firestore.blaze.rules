@@ -19,6 +19,12 @@ service cloud.firestore {
     function isTech()     { return role() == 'technician'; }
     function uid()        { return request.auth.uid; }
     function changed()    { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Recorded amounts ("Paid amount"): absent, or a number from 0 to 100,000 (same as the Spark rules).
+    function amountOk(p, k) { return !(k in p) || (p[k] is number && p[k] >= 0 && p[k] <= 100000); }
+    function paymentAmountsOk() {
+      let p = request.resource.data.get('payment', {});
+      return amountOk(p, 'amountPaid') && amountOk(p, 'depositReceived');
+    }
 
     // ---------- customers ----------
     match /customers/{customerId} {
@@ -68,7 +74,7 @@ service cloud.firestore {
                     && request.resource.data.photoCount <= 10
                     && request.resource.data.fault is string && request.resource.data.fault.size() >= 10;
 
-      allow update: if isStaff()
+      allow update: if (isStaff() && paymentAmountsOk())
                     // a technician updates only their own job's working fields
                     || (isTech() && resource.data.technicianId == uid()
                         && changed().hasOnly(['status', 'notes', 'parts', 'timeline', 'updatedAt'])

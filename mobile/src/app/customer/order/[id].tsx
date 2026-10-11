@@ -1,4 +1,5 @@
 /** Order confirmation / status (port of web Ordered) — live: payment and delivery updates from the office appear here. */
+import { paidSummary } from '@core/common';
 import { money } from '@core/time';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ export default function OrderScreen() {
   const o = orders.data.find(x => x.id === id);
   if (!o) return <Screen><Banner tone="warn">Order not found.</Banner><Button title="‹ Home" variant="outline" onPress={home} /></Screen>;
   const paid = o.payment.status === 'paid';
+  const received = paidSummary(o.total, o.payment.amountPaid);   // what Stripe actually received
   const [fLabel, fTone] = FUL[o.fulfilment];
 
   return (
@@ -48,6 +50,8 @@ export default function OrderScreen() {
         <Row style={st.between}><Body muted>Delivery</Body><Body>{o.delivery ? money(o.delivery) : 'Free'}</Body></Row>
         {o.installation > 0 && <Row style={st.between}><Body muted>Installation</Body><Body>{money(o.installation)}</Body></Row>}
         <Row style={st.between}><Body>Total</Body><Text style={st.total}>{money(o.total)}</Text></Row>
+        {received ? <Row style={st.between}><Body muted>Paid amount</Body><Text style={st.paid}>{money(received.paid)}</Text></Row> : null}
+        {received && received.balance > 0 ? <Row style={st.between}><Body muted>Balance due</Body><Pill label={money(received.balance)} tone="warn" /></Row> : null}
       </Card>
       <Card>
         <Row style={st.between}><Small>Placed</Small><Small muted={false}>{fmtDT(o.createdAt)}</Small></Row>
@@ -65,4 +69,5 @@ const st = StyleSheet.create({
   text: { fontFamily: font.medium, fontSize: 15, color: colors.ink },
   between: { justifyContent: 'space-between' },
   total: { fontFamily: font.bold, fontSize: 20, color: colors.ink },
+  paid: { fontFamily: font.semibold, fontSize: 16, color: colors.okInk },
 });

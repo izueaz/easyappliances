@@ -89,13 +89,18 @@ test('office records the payment and the customer sees it as paid', async ({ pag
   await page.goto('/admin/requests');
   await page.getByTestId(`req-${JOB}`).click();
   await expect(page.getByTestId('payment-status')).toHaveText('Unpaid');
-  await page.getByRole('button', { name: /Record payment received/ }).click();
+  // The customer chose to pay $200 on the Payment Link: staff copy that amount from the Stripe dashboard.
+  await page.getByLabel('Amount received (from the Stripe dashboard)').fill('200');
+  await page.getByRole('button', { name: /Record payment received \(\$200\.00\)/ }).click();
   await toast(page, 'Payment recorded');
   await expect(page.getByTestId('payment-status')).toHaveText('Paid');
 
   const customer = await browser.newPage();
   await signIn(customer, SARAH, /\/dashboard$/);
   await expect(customer.getByRole('row', { name: new RegExp(JOB) }).getByText('Paid')).toBeVisible();
-  await expect(customer.locator('#notifications')).toContainText(`Payment of $209.00 received for ${JOB}`);
+  await expect(customer.locator('#notifications')).toContainText(`Payment of $200.00 received for ${JOB}. Thank you! Balance still due: $9.00.`);
+  await customer.getByRole('cell', { name: JOB }).click();
+  await expect(customer.getByTestId('paid-amount')).toHaveText('$200.00');
+  await expect(customer.getByText('Balance due')).toBeVisible();
   await customer.close();
 });

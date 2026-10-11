@@ -2,7 +2,7 @@
  * Track my job (port of web F08) — live: every change by the office or technician appears without a refresh.
  * Pay opens the Stripe TEST Payment Link in an in-app browser tab; the office confirms the payment (Spark has no webhook).
  */
-import { jobAmount } from '@core/common';
+import { jobAmount, paidSummary } from '@core/common';
 import { sparkBackend } from '@core/spark';
 import { dayLabel, money } from '@core/time';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -37,6 +37,7 @@ export default function TrackJob() {
   const activity = j.jobNo ? alerts.filter(a => a.jobNo === j.jobNo) : [];
   const photos = jobPhotos(j);
   const deposit = j.payment.status === 'deposit_requested';
+  const paidNow = paidSummary(jobAmount(j, false), j.payment.amountPaid);   // what Stripe actually received
   const due = jobAmount(j, deposit);
 
   const pay = async () => {
@@ -109,8 +110,10 @@ export default function TrackJob() {
         <H2>Parts & payment</H2>
         {(j.parts || []).map((p, i) => <Row key={i} style={st.between}><Body muted>{p.name}{p.qty > 1 ? ` × ${p.qty}` : ''}</Body><Body>{money(p.qty * p.unit)}</Body></Row>)}
         <Row style={st.between}><Body muted>Call-out & diagnosis</Body><Body>{money(j.payment.callOut)}</Body></Row>
-        {j.payment.depositPaidAt ? <Row style={st.between}><Body muted>Deposit paid</Body><Body>− {money(j.payment.deposit ?? 0)}</Body></Row> : null}
+        {j.payment.depositPaidAt ? <Row style={st.between}><Body muted>Deposit paid</Body><Body>− {money(j.payment.depositReceived ?? j.payment.deposit ?? 0)}</Body></Row> : null}
         <Row style={[st.between, st.total]}><Text style={st.totalText}>{j.status === 'completed' ? 'Total' : 'Estimated total'}</Text><Text style={st.totalText}>{money(jobTotal(j))}</Text></Row>
+        {paidNow ? <Row style={st.between}><Body muted>Paid amount</Body><Text style={st.paidText}>{money(paidNow.paid)}</Text></Row> : null}
+        {paidNow && paidNow.balance > 0 ? <Row style={st.between}><Body muted>Balance due</Body><Pill label={money(paidNow.balance)} tone="warn" /></Row> : null}
         {j.payment.status === 'paid' ? <Pill label="Paid · thank you" tone="ok" />
           : deposit ? <><Banner tone="warn">A deposit of {money(due)} is needed to order parts.</Banner>
             <Button title={`Pay ${money(due)} deposit`} busy={paying} onPress={() => void pay()} /></>
@@ -147,5 +150,6 @@ const st = StyleSheet.create({
   between: { justifyContent: 'space-between', flexWrap: 'nowrap' },
   total: { borderTopWidth: 1, borderTopColor: colors.extraLight, paddingTop: space(1) },
   totalText: { fontFamily: font.bold, fontSize: 18, color: colors.ink },
+  paidText: { fontFamily: font.semibold, fontSize: 16, color: colors.okInk },
   viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: space(2) },
 });

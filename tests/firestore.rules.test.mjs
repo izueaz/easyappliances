@@ -42,6 +42,14 @@ test('staff can reassign; customers cannot', async () => {
   await assertSucceeds(updateDoc(doc(as('mere', 'staff'), 'jobs/j1'), { technicianId: 'sam' }));
   await assertFails(updateDoc(doc(as('sarah', 'customer'), 'jobs/j1'), { technicianId: 'sam' }));
 });
+test('paid amount: staff may record a sensible amount only; customers never', async () => {
+  const s = as('mere', 'staff');
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'paid', amountPaid: -1 } }));
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'paid', amountPaid: '10' } }));
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'unpaid', depositReceived: 200000 } }));
+  await assertSucceeds(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'paid', amountPaid: 120.5 } }));
+  await assertFails(updateDoc(doc(as('sarah', 'customer'), 'jobs/j1'), { 'payment.amountPaid': 0 }));
+});
 test('shop: published products are public, orders are server-only', async () => {
   await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'products/p1')));
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'products/hidden')));

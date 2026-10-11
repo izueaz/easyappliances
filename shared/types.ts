@@ -68,6 +68,8 @@ export interface Job {
     status: 'unpaid' | 'deposit_requested' | 'paid'; callOut: number; paidAt?: ISODate; method?: string; intentId?: string;
     deposit?: number;             // amount requested before ordering parts
     depositPaidAt?: ISODate;      // set when the deposit is received; the final bill deducts it
+    depositReceived?: number;     // deposit actually received (Spark: staff copy it from Stripe; Blaze: the webhook)
+    amountPaid?: number;          // final payment actually received — shown to the customer next to the total
   };
 }
 
@@ -95,7 +97,10 @@ export interface Order {
   items: OrderItem[];
   subtotal: number; delivery: number; installation: number; total: number;
   address: string; deliveryOption: 'standard' | 'express' | 'collect';
-  payment: { status: 'pending' | 'paid' | 'failed' | 'refunded'; method: string; provider: 'stripe'; intentId?: string; mode?: 'test' | 'live'; paidAt?: ISODate };
+  payment: {
+    status: 'pending' | 'paid' | 'failed' | 'refunded'; method: string; provider: 'stripe'; intentId?: string; mode?: 'test' | 'live'; paidAt?: ISODate;
+    amountPaid?: number;          // amount actually received (Spark: staff copy it from Stripe; Blaze: the webhook)
+  };
   fulfilment: Fulfilment;
   createdAt: ISODate; updatedAt?: ISODate;
 }

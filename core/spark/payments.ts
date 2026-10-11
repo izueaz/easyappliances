@@ -92,8 +92,20 @@ export async function requestDeposit(jobId: string, amount: number): Promise<voi
     text: `Deposit request: ${money(amount)} to order parts for ${job.jobNo}. Pay securely from your job page.` });
 }
 
-/** Staff only (rules enforce it): record a payment seen in the Stripe test dashboard. Idempotent. */
-export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string }): Promise<void> {
+/** Cents-rounded amount received; the rules accept 0–100,000. */
+function receivedAmount(amount: number | undefined, due: number): number {
+  const v = amount ?? due;
+  if (!Number.isFinite(v) || v <= 0 || v > 100000) throw new Error('Enter the amount received, as shown in the Stripe dashboard.');
+  return Math.round(v * 100) / 100;
+}
+const balanceNote = (due: number, paid: number) =>
+  paid + 0.005 < due ? ` Balance still due: ${money(due - paid)}.` : '';
+
+/**
+ * Staff only (rules enforce it): record a payment seen in the Stripe test dashboard. Idempotent.
+ * `amount` is what Stripe actually received (the customer may have typed a different amount on the Payment Link).
+ */
+export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string; amount?: number }): Promise<void> {
   const db = getDb();
   const at = nowNZ();
   if (target.kind === 'job' || target.kind === 'deposit') {
@@ -103,15 +115,17 @@ export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: 
       const j = (await tx.get(ref)).data() as Job | undefined;
       if (!j) throw new Error('Job not found.');
       if (j.payment.status === 'paid' || (deposit && j.payment.depositPaidAt)) return null;   // idempotent
+      const due = jobAmount(j, deposit);
+      const received = receivedAmount(target.amount, due);
       const payment = deposit
-        ? { ...j.payment, status: 'unpaid' as const, deposit: jobAmount(j, true), depositPaidAt: at }
-        : { ...j.payment, status: 'paid' as const, paidAt: at, method: 'stripe-payment-link' };
+        ? { ...j.payment, status: 'unpaid' as const, deposit: due, depositPaidAt: at, depositReceived: received }
+        : { ...j.payment, status: 'paid' as const, paidAt: at, method: 'stripe-payment-link', amountPaid: received };
       tx.update(ref, { payment, updatedAt: at });
-      return j;
+      return { j, due, received };
     });
     if (job) await notifyUser({
-      customerId: job.customerId, jobNo: job.jobNo, template: 'payment_received',
-      text: `${deposit ? 'Deposit' : 'Payment'} of ${money(jobAmount(job, deposit))} received for ${job.jobNo}. Thank you!`,
+      customerId: job.j.customerId, jobNo: job.j.jobNo, template: 'payment_received',
+      text: `${deposit ? 'Deposit' : 'Payment'} of ${money(job.received)} received for ${job.j.jobNo}. Thank you!${deposit ? '' : balanceNote(job.due, job.received)}`,
     });
     return;
   }
@@ -121,9 +135,11 @@ export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: 
     const o = (await tx.get(ref)).data() as Order | undefined;
     if (!o) throw new Error('Order not found.');
     if (o.payment.status === 'paid') return null;
+    const received = receivedAmount(target.amount, o.total);
     for (const item of o.items) tx.update(doc(db, 'products', item.productId), { stock: increment(-item.qty) });
-    tx.update(ref, { payment: { ...o.payment, status: 'paid', paidAt: at }, updatedAt: at });
-    return o;
+    tx.update(ref, { payment: { ...o.payment, status: 'paid', paidAt: at, amountPaid: received }, updatedAt: at });
+    return { o, received };
   });
-  if (order) await notifyUser({ customerId: order.customerId, orderNo: order.orderNo, template: 'order_confirmed', text: TEMPLATES.order_confirmed(order.orderNo, money(order.total)) });
+  if (order) await notifyUser({ customerId: order.o.customerId, orderNo: order.o.orderNo, template: 'order_confirmed',
+    text: TEMPLATES.order_confirmed(order.o.orderNo, money(order.received)) + balanceNote(order.o.total, order.received) });
 }

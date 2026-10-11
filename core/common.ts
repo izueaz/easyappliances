@@ -55,7 +55,13 @@ export const bookingText = (jobNo: string, photoCount: number) => {
 export function jobAmount(job: Job, deposit: boolean): number {
   const total = job.parts.reduce((a, p) => a + p.qty * p.unit, 0) + job.payment.callOut;
   if (deposit) return job.payment.deposit ?? Math.round(total * 0.3);
-  return job.payment.depositPaidAt ? Math.max(0, total - (job.payment.deposit ?? 0)) : total;
+  return job.payment.depositPaidAt ? Math.max(0, total - (job.payment.depositReceived ?? job.payment.deposit ?? 0)) : total;
+}
+
+/** Amount actually received vs what was due (null = not recorded, e.g. paid before amounts were kept). */
+export function paidSummary(due: number, paid?: number): { paid: number; balance: number } | null {
+  if (paid == null) return null;
+  return { paid, balance: Math.round((due - paid) * 100) / 100 };
 }
 
 /** Same pricing as createCheckout — from Firestore, never from the cart on screen. */

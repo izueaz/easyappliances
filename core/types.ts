@@ -87,8 +87,9 @@ export interface Backend {
   notifyUser(input: NotifyUserInput): Promise<NotifyResult>;
   createPayment(input: CreatePaymentInput): Promise<PaymentStart>;
   /** Staff: record a payment seen in the Stripe dashboard (Spark). Blaze: the webhook does this — throws.
-   *  'deposit' records a requested deposit; 'job' the final repair payment; 'order' a shop order (takes the stock). */
-  markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string }): Promise<void>;
+   *  'deposit' records a requested deposit; 'job' the final repair payment; 'order' a shop order (takes the stock).
+   *  `amount` = what Stripe actually received (defaults to the amount due); the customer sees it as "Paid amount". */
+  markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string; amount?: number }): Promise<void>;
   /** Staff: ask the customer for a deposit before ordering parts (sets payment.status = 'deposit_requested'). */
   requestDeposit(jobId: string, amount: number): Promise<void>;
   /** Returns the job number ("EA-1049"); in blaze mode it is assigned by onJobCreated, so it may be '' at first. */
