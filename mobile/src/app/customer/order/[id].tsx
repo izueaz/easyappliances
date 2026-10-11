@@ -31,7 +31,7 @@ export default function OrderScreen() {
         <Body muted>{paid ? 'Your payment has been received. You’ll get updates as your order is packed and delivered.'
           : 'If you’ve paid on Stripe, our office will confirm it shortly and start packing. If not, pay now or use the link we emailed you.'}</Body>
       </View>
-      {!paid && pay ? <Button title={`Pay ${money(o.total)} now (test)`} onPress={() => void openPayment(pay).then(r => r === 'browser' && setNote(PAID_LATER)).catch(x => setNote(errorText(x)))} /> : null}
+      {!paid && pay ? <Button title={`Pay ${money(o.total)} now (test)`} onPress={() => void openPayment(pay, { kind: 'order', id: o.id, ref: o.orderNo }).then(r => r === 'closed' && setNote(PAID_LATER)).catch(x => setNote(errorText(x)))} /> : null}
       {note ? <Banner>{note}</Banner> : null}
 
       <Card>

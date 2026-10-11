@@ -44,7 +44,7 @@ export default function TrackJob() {
     try {
       const start = await sparkBackend.createPayment({ kind: deposit ? 'deposit' : 'job', jobId: j.id });
       if (start.type !== 'redirect') throw new Error('Card payments in the app need the Blaze plan.');
-      if ((await openPayment(start.url)) === 'browser') setPayNote(PAID_LATER);
+      if ((await openPayment(start.url, { kind: deposit ? 'deposit' : 'job', id: j.id, ref: start.reference })) === 'closed') setPayNote(PAID_LATER);
     } catch (x) { setPayNote(errorText(x)); }
     finally { setPaying(false); }
   };

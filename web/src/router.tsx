@@ -25,7 +25,7 @@ import Checkout from './pages/customer/Checkout';
 import Ordered from './pages/customer/Ordered';
 import Account from './pages/customer/Account';
 import Help from './pages/customer/Help';
-import { PayDemo, PaymentComplete } from './pages/customer/Payment';
+import { AppPay, PayDemo, PaymentComplete } from './pages/customer/Payment';
 
 // Admin console and technician view are loaded on demand — customers never download them.
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
@@ -68,6 +68,7 @@ export const router = createBrowserRouter([
       { path: '/orders/:id', element: customer(<Ordered />) },
       { path: '/payment-complete', element: <PaymentComplete /> },
       { path: '/pay/demo', element: <PayDemo /> },
+      { path: '/app-pay', element: <AppPay /> },
       { path: '/account', element: customer(<Account />) },
       { path: '/help', element: <Help /> },
       { path: '/tech', element: <RequireRole roles={['technician']}>{lazyEl(<TechJobs />)}</RequireRole> },

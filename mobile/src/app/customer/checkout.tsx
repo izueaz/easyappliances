@@ -66,7 +66,7 @@ export default function Checkout() {
       if (start.type !== 'redirect' || !start.orderId) throw new Error('Card payments in the app need the Blaze plan.');
       cart.clear();
       router.replace({ pathname: '/customer/order/[id]', params: { id: start.orderId, pay: start.url } });
-      await openPayment(start.url);
+      await openPayment(start.url, { kind: 'order', id: start.orderId, ref: start.reference });
     } catch (x) { setE({ form: errorText(x) }); }
     finally { setBusy(false); }
   };

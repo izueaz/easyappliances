@@ -21,13 +21,20 @@ export default function SignIn() {
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
-  const next = (loc.state as { next?: string } | null)?.next;
-  const [email, setEmail] = useState('');
+  // `?next=/admin&email=…` comes from the phone app's "Open the admin console" (the app can't share its sign-in).
+  const query = new URLSearchParams(loc.search);
+  const qNext = query.get('next');
+  const next = (loc.state as { next?: string } | null)?.next ?? (qNext?.startsWith('/') && !qNext.startsWith('//') ? qNext : undefined);
+  const [email, setEmail] = useState(() => query.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user && role && !busy) return <Navigate to={next ?? homeFor(role)} replace />;
+  /** Only follow 
+ext into the area the account's role may open. */
+  const target = (r: Role) => (next && (isStaffRole(r) ? next.startsWith('/admin') : r === 'technician' ? next.startsWith('/tech') : !next.startsWith('/admin') && !next.startsWith('/tech')) ? next : homeFor(r));
+
+  if (user && role && !busy) return <Navigate to={target(role)} replace />;
 
   const go = async (em: string, pw: string) => {
     setError('');
@@ -37,8 +44,7 @@ export default function SignIn() {
     try {
       const r = await signIn(em, pw);
       toast('Signed in');
-      const allowed = next && (isStaffRole(r) ? next.startsWith('/admin') : r === 'technician' ? next.startsWith('/tech') : !next.startsWith('/admin') && !next.startsWith('/tech'));
-      nav(allowed ? next! : homeFor(r), { replace: true });
+      nav(target(r), { replace: true });
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
   const submit = (e: FormEvent) => { e.preventDefault(); void go(email, password); };
