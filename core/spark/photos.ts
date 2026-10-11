@@ -2,8 +2,9 @@
  * Spark: photos go straight from the app to Cloudinary with an UNSIGNED upload preset.
  * The preset is public, so it is locked down in the Cloudinary console (allowed formats, JPG conversion,
  * 1600 px limit, no metadata, unguessable IDs). Uploaded URLs are public but unguessable.
- * `file` is a browser File on the web, or { uri, name, type, size } from the phone's camera/gallery picker —
- * React Native's FormData uploads the latter straight from its file path.
+ * `file` is a browser File on the web, or { uri, name, type, size, base64 } from the phone's camera/gallery picker.
+ * The phone's fetch (expo/fetch since SDK 52+) rejects React Native's { uri } FormData parts ("Unsupported FormDataPart
+ * implementation"), so a phone photo is sent as a base64 data URI, which Cloudinary accepts as `file`.
  */
 import { validatePhoto } from '../common';
 import { ConfigError } from '../errors';
@@ -25,7 +26,10 @@ export async function uploadPhoto({ file, jobId }: UploadPhotoInput): Promise<Up
   }
 
   const body = new FormData();
-  body.append('file', file as unknown as Blob);   // a File on the web, a { uri, name, type } object in React Native
+  if ('uri' in file) {
+    if (!file.base64) throw new Error(`${file.name} could not be read. Please pick the photo again.`);
+    body.append('file', `data:${file.type};base64,${file.base64}`);
+  } else body.append('file', file);
   body.append('upload_preset', cloudinary.uploadPreset);
   body.append('folder', `easy-appliances/jobs/${jobId}`);
   body.append('tags', `job_${jobId}`);

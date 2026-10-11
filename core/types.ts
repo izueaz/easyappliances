@@ -8,7 +8,8 @@ import type { JobStatus, NotifyPrefs, Slot } from '../shared/types';
 
 // ---------- photos ----------
 /** A photo from a browser <input type="file"> (a File) or from the phone's camera/gallery picker. */
-export interface NativePhoto { uri: string; name: string; type: string; size: number }
+/** `base64` = the file's bytes: the phone's fetch (expo/fetch) can't upload a FormData part by file `uri`. */
+export interface NativePhoto { uri: string; name: string; type: string; size: number; base64?: string }
 export type PhotoFile = (Blob & { name: string }) | NativePhoto;
 
 export interface UploadPhotoInput {

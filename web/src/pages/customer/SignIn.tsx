@@ -17,7 +17,7 @@ const DEMO: Array<[string, string]> = [
 export const homeFor = (role: Role | null) => (isStaffRole(role) ? '/admin' : role === 'technician' ? '/tech' : '/dashboard');
 
 export default function SignIn() {
-  const { user, role, signIn, resetPassword, blocked } = useAuth();
+  const { user, role, signIn, blocked } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
@@ -42,10 +42,6 @@ export default function SignIn() {
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
   const submit = (e: FormEvent) => { e.preventDefault(); void go(email, password); };
-  const forgot = async () => {
-    if (!validEmail(email)) return setError('Enter your email address first, then choose “Forgot password”.');
-    try { await resetPassword(email); toast('Password reset email sent', 'mail'); } catch (e) { setError(errorText(e)); }
-  };
 
   return (
     <section className="wrap page"><div className="grid g2" style={{ alignItems: 'stretch', gap: 0, maxWidth: 1040, margin: '0 auto' }}>
@@ -66,7 +62,7 @@ export default function SignIn() {
         </label>
         <FieldError msg={error || blocked} />
         <button className="btn pri block" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="between small"><button type="button" className="linkish small" onClick={forgot}>Forgot password?</button>
+        <div className="between small"><Link to="/forgot-password" state={{ email: email.trim() }}>Forgot password?</Link>
           <span className="muted">New here? <Link to="/register">Create an account</Link></span></div>
         {USE_EMULATOR && (
           <div className="stack-sm"><span className="small muted">Emulator demo accounts (password Passw0rd!):</span>

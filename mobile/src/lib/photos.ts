@@ -15,13 +15,13 @@ async function shrink(uri: string, max: number, compress: number, base64 = false
   return image.saveAsync({ compress, format: SaveFormat.JPEG, base64 });
 }
 
-/** Ready-to-upload copy of a picked photo: { uri, name, type, size } — the shape core's uploadPhoto() expects. */
+/** Ready-to-upload copy of a picked photo: { uri, name, type, size, base64 } — the shape core's uploadPhoto() expects. */
 async function prepare(asset: ImagePicker.ImagePickerAsset, n: number): Promise<NativePhoto> {
   const out = await shrink(asset.uri, 1600, 0.8, true);
   // Exact byte size from the base64 copy (avoids a file-system dependency): 4 base64 chars = 3 bytes, minus padding.
   const b64 = out.base64 ?? '';
   const size = Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
-  return { uri: out.uri, name: `photo-${Date.now()}-${n}.jpg`, type: 'image/jpeg', size };
+  return { uri: out.uri, name: `photo-${Date.now()}-${n}.jpg`, type: 'image/jpeg', size, base64: b64 };
 }
 
 /** Opens the camera or the gallery. Returns [] if the person cancels; throws a readable error if permission is refused. */

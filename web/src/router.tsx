@@ -13,6 +13,7 @@ import { Loading } from './ui/kit';
 import Home from './pages/customer/Home';
 import SignIn from './pages/customer/SignIn';
 import Register from './pages/customer/Register';
+import ForgotPassword from './pages/customer/ForgotPassword';
 import Dashboard from './pages/customer/Dashboard';
 import Book from './pages/customer/Book';
 import Review from './pages/customer/Review';
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/signin', element: <SignIn /> },
       { path: '/register', element: <Register /> },
+      { path: '/forgot-password', element: <ForgotPassword /> },
       { path: '/dashboard', element: customer(<Dashboard />) },
       { path: '/book', element: customer(<Book />) },
       { path: '/book/review', element: customer(<Review />) },

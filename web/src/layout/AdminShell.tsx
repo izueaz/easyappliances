@@ -23,6 +23,7 @@ export function AdminShell() {
   const nav = useNavigate();
   const toast = useToast();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const signOutNow = async () => { await signOut(); toast('Signed out'); nav('/'); };
   const count = (k?: Item[3]) => k === 'new' ? jobs.filter(j => j.status === 'new').length
     : k === 'orders' ? orders.filter(o => o.fulfilment === 'new').length
     : k === 'enquiries' ? enquiries.filter(e => e.status === 'open').length : 0;
@@ -42,6 +43,11 @@ export function AdminShell() {
                   <Icon name={s[1]} size={18} /><span>{s[2]}</span>
                   {s[3] && count(s[3]) > 0 && <span className="cnt">{count(s[3])}</span>}
                 </NavLink>)}
+            {/* Always visible (the .me card below is hidden on narrow screens). */}
+            <button type="button" className="it" onClick={signOutNow}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', color: 'var(--sidebar-ink)', padding: '10px 12px', borderRadius: 10, fontWeight: 500, border: 0, background: 'none', cursor: 'pointer', font: 'inherit', textAlign: 'left' }}>
+              <Icon name="logout" size={18} /><span>Sign out</span>
+            </button>
           </nav>
           <div className="me">
             <Avatar name={name} size={36} soft />
@@ -50,7 +56,7 @@ export function AdminShell() {
               <div className="small">{role === 'admin' ? 'Administrator' : 'Office staff'}</div>
             </div>
             <button className="icon-btn" style={{ color: 'var(--sidebar-ink)' }} aria-label="Sign out"
-              onClick={async () => { await signOut(); toast('Signed out'); nav('/'); }}><Icon name="logout" size={18} /></button>
+              onClick={signOutNow}><Icon name="logout" size={18} /></button>
           </div>
         </aside>
         <div className="main"><Outlet /></div>
