@@ -56,6 +56,13 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c468f077-17aa-4380-b74a-b7d2d84c3133"
+      }
+    },
+    "owner": "izuraphealo"
   }
 }
