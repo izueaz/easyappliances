@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@core/*": ["../core/*"],
+      "@shared/*": ["../shared/*"],
+      "firebase/*": ["./node_modules/firebase/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "../core/**/*.ts", "../shared/**/*.ts"]
+}

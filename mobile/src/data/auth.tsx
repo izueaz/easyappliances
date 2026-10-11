@@ -1,0 +1,99 @@
+/**
+ * Sign-in session + role — the same behaviour as the website (web/src/data/auth.tsx):
+ *  - role = the custom claim set by `npm run set-role` on a trusted computer; no claim = customer
+ *  - users/{uid}.active == false (switched off by an admin) signs the person out immediately
+ *  - after a verified email change, the profile emails follow the new sign-in email
+ */
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, verifyBeforeUpdateEmail, type User,
+} from 'firebase/auth';
+import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
+import type { Customer, Role } from '@shared/types';
+import { auth, db } from '../lib/firebase';
+
+export interface Session { user: User | null; role: Role | null; name: string; loading: boolean; blocked: string }
+
+interface AuthApi extends Session {
+  signIn(email: string, password: string): Promise<Role>;
+  signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  changeLogin(input: { currentPassword: string; newEmail?: string; newPassword?: string }): Promise<{ emailLinkSentTo?: string; passwordChanged: boolean }>;
+}
+
+export const DEACTIVATED = 'This account has been deactivated. Please contact Easy Appliances on 09 555 0123 to restore access.';
+
+const AuthCtx = createContext<AuthApi | null>(null);
+
+async function roleOf(user: User, force = false): Promise<Role> {
+  const r = (await user.getIdTokenResult(force)).claims.role;
+  return r === 'admin' || r === 'staff' || r === 'technician' ? r : 'customer';
+}
+
+async function syncEmail(user: User, profileEmail: string | undefined) {
+  if (!user.email || profileEmail === user.email) return;
+  await updateDoc(doc(db, 'users', user.uid), { email: user.email }).catch(() => undefined);
+  const c = await getDoc(doc(db, 'customers', user.uid)).catch(() => null);
+  if (c?.exists() && (c.data() as Customer).email !== user.email) await updateDoc(c.ref, { email: user.email }).catch(() => undefined);
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [s, setS] = useState<Session>({ user: null, role: null, name: '', loading: true, blocked: '' });
+  const unsubProfile = useRef<(() => void) | undefined>(undefined);
+
+  useEffect(() => onAuthStateChanged(auth, async (user) => {
+    unsubProfile.current?.(); unsubProfile.current = undefined;
+    if (!user) { setS(x => ({ user: null, role: null, name: '', loading: false, blocked: x.blocked })); return; }
+    const role = await roleOf(user);
+    setS({ user, role, name: user.displayName || user.email || 'You', loading: false, blocked: '' });
+    unsubProfile.current = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+      const p = snap.data() as { active?: boolean; email?: string } | undefined;
+      if (p?.active === false) { setS(x => ({ ...x, blocked: DEACTIVATED })); void fbSignOut(auth); return; }
+      if (snap.exists()) void syncEmail(user, p?.email);
+    }, () => undefined);
+  }), []);
+
+  const api: AuthApi = {
+    ...s,
+    async signIn(email, password) {
+      setS(x => ({ ...x, blocked: '' }));
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const profile = await getDoc(doc(db, 'users', cred.user.uid)).catch(() => null);
+      if (profile?.exists() && profile.data().active === false) { await fbSignOut(auth); throw new Error(DEACTIVATED); }
+      return roleOf(cred.user, true);
+    },
+    async signOut() { await fbSignOut(auth); },
+    async resetPassword(email) { await sendPasswordResetEmail(auth, email.trim()); },
+    async changeLogin({ currentPassword, newEmail, newPassword }) {
+      const user = auth.currentUser;
+      if (!user?.email) throw new Error('Sign in again first.');
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+      let passwordChanged = false;
+      if (newPassword) { await updatePassword(user, newPassword); passwordChanged = true; }
+      let emailLinkSentTo: string | undefined;
+      if (newEmail && newEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+        await verifyBeforeUpdateEmail(user, newEmail.trim());
+        emailLinkSentTo = newEmail.trim();
+      }
+      return { emailLinkSentTo, passwordChanged };
+    },
+  };
+  return <AuthCtx.Provider value={api}>{children}</AuthCtx.Provider>;
+}
+
+export function useAuth(): AuthApi {
+  const ctx = useContext(AuthCtx);
+  if (!ctx) throw new Error('useAuth outside AuthProvider');
+  return ctx;
+}
+
+/** Turn a thrown error into a message a person can act on (same wording as the website). */
+export function errorText(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  if (code === 'permission-denied') return 'You don’t have permission to do that.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'That email and password don’t match an account.';
+  if (code === 'auth/too-many-requests') return 'Too many attempts — wait a minute and try again.';
+  if (code === 'unavailable' || code === 'auth/network-request-failed') return 'Can’t reach the server — check your connection and try again.';
+  return e instanceof Error ? e.message : 'Something went wrong — please try again.';
+}
