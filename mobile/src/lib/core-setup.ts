@@ -2,10 +2,17 @@
 import { configureCore } from '@core/runtime';
 import { ALLOW_LIVE_STRIPE, USE_EMULATOR, cloudinary, emailjs, stripeLinks } from './env';
 import { auth, db } from './firebase';
+import { shrinkToDataUrl } from './photos';
+
+/** In-app address of the emulator-only demo checkout (the phone version of the website's /pay/demo). */
+export const DEMO_PAY_PREFIX = 'easyappliances://pay-demo';
 
 configureCore({
   db, auth,
   config: { useEmulator: USE_EMULATOR, dev: __DEV__, allowLiveStripe: ALLOW_LIVE_STRIPE, cloudinary, emailjs, stripeLinks },
-  // No browser here: no /pay/demo page and no canvas photo copies. Photos and payments use the real (test) services.
-  platform: {},
+  // Emulator-only stand-ins, used when Cloudinary / Stripe links aren't configured — core ignores them in production.
+  platform: {
+    demoPayUrl: (kind, amount) => `${DEMO_PAY_PREFIX}?kind=${kind}&amount=${amount}`,
+    localPhotoCopy: shrinkToDataUrl,
+  },
 });

@@ -1,5 +1,5 @@
 /** Job helpers and labels — same wording as web/src/lib/domain.ts so office, customer and technician see the same thing. */
-import type { Job, JobStatus, TechStatus } from '@shared/types';
+import type { Job, JobStatus, NotifyPrefs, TechStatus } from '@shared/types';
 
 export type Tone = 'info' | 'warn' | 'bad' | 'ok' | 'plain';
 
@@ -21,6 +21,27 @@ export const firstName = (name: string) => name.split(' ')[0] || name;
 export const bySlot = (a: Job, b: Job) =>
   (a.confirmedSlot?.date ?? '9').localeCompare(b.confirmedSlot?.date ?? '9') ||
   (a.confirmedSlot?.window ?? '').localeCompare(b.confirmedSlot?.window ?? '');
+
+export const ORDINAL = ['1st', '2nd', '3rd'];
+/** Notification channels a customer can switch (in-app is always on). Same list as the website. */
+export const NOTIFY: [keyof NotifyPrefs, string, string][] = [
+  ['email', 'Email', ''], ['push', 'Mobile app alerts', ''], ['sms', 'SMS', 'Available when SMS is enabled'],
+];
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The next n working days (Mon–Sat), starting tomorrow — same as the website's booking page. */
+export function nextDays(n: number): string[] {
+  const out: string[] = [];
+  const d = new Date(); d.setHours(12);
+  while (out.length < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) out.push(ymd(d)); }
+  return out;
+}
+export const fmtDT = (iso?: string | null) => iso
+  ? `${new Date(iso).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })}, ${new Date(iso).toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' })}`
+  : '—';
+export const ago = (iso: string) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : fmtDT(iso);
+};
 
 export const mapsUrl = (j: Pick<Job, 'address' | 'suburb'>) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${j.address}, ${j.suburb}, Auckland`)}`;

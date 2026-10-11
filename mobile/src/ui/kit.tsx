@@ -1,6 +1,6 @@
 /** Small design-system components — React Native versions of the website's Button, Input, Banner and Card. */
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tone } from '../data/domain';
 import { useQueuedWrites } from '../data/live';
@@ -67,7 +67,7 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 export const Small = ({ children, muted = true }: { children: ReactNode; muted?: boolean }) =>
   <Text style={[s.small, !muted && { color: colors.ink }]}>{children}</Text>;
 
-export const Row = ({ children, gap = 1, style }: { children: ReactNode; gap?: number; style?: ViewStyle }) =>
+export const Row = ({ children, gap = 1, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) =>
   <View style={[{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space(gap) }, style]}>{children}</View>;
 
 const TONES: Record<Tone, [string, string]> = {

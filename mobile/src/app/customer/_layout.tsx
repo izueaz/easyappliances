@@ -1,6 +1,7 @@
-/** Customer area — only customers may enter. */
+/** Customer area — only customers may enter. One set of live listeners (profile, jobs, alerts) serves every screen. */
 import { Redirect, Stack } from 'expo-router';
 import { useAuth } from '../../data/auth';
+import { CustomerProvider } from '../../data/customer';
 import { Loading } from '../../ui/kit';
 import { colors } from '../../ui/theme';
 
@@ -9,5 +10,9 @@ export default function CustomerLayout() {
   if (loading) return <Loading />;
   if (!user) return <Redirect href="/sign-in" />;
   if (role !== 'customer') return <Redirect href="/" />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />;
+  return (
+    <CustomerProvider>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+    </CustomerProvider>
+  );
 }

@@ -39,6 +39,15 @@
           "resizeMode": "contain",
           "backgroundColor": "#F5F5F2"
         }
+      ],
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Easy Appliances uses your photos so you can show the technician what's wrong with your appliance.",
+          "cameraPermission": "Easy Appliances uses the camera so you can photograph the fault and the model label.",
+          "microphonePermission": false
+        }
       ]
     ]
   }
