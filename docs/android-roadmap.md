@@ -12,11 +12,11 @@ data and security rules as the live web app — still on the free Spark plan.
 
 | # | Item | Proposal |
 |---|---|---|
-| 0.1 | ❓ Firebase library | **Firebase JS SDK v10** (same as the web app) instead of React Native Firebase. Works in Expo Go for quick testing, lets us **reuse the web app's services code**, and Spark has no server push anyway. (`docs/mobile-integration.md` assumed Blaze — it will be updated.) |
+| 0.1 | ✅ Firebase library | **The same Firebase JS SDK v10 as the web app** — no change. Firebase Spark plan throughout. (`docs/mobile-integration.md` is an older note written for the paid plan; it will be rewritten for Spark in Phase 9.) |
 | 0.2 | ✅ Framework | Expo (React Native + TypeScript, Expo Router for screens) |
 | 0.3 | ✅ App id | `nz.easyappliances.app` |
-| 0.4 | ❓ Who uses it first | Technicians first (replaces the web `/tech` page), then customers |
-| 0.5 | ❓ Distribution | Free: **APK via EAS Build + Firebase App Distribution** for testers. Google Play needs a one-off **US$25** developer fee — your call, later. |
+| 0.4 | ✅ Who uses it first | Technicians first (replaces the web `/tech` page), then customers |
+| 0.5 | ✅ Distribution | Free: **APK via EAS Build + Firebase App Distribution** for testers. Google Play (one-off **US$25**) later, if wanted. |
 | 0.6 | 👤 Tools | Install **Android Studio** (emulator) · free **Expo account** · an Android phone with the **Expo Go** app |
 | 0.7 | 🤖 Firebase | Register the Android app in the live project (CLI), keep the emulator for development |
 
@@ -97,9 +97,8 @@ data and security rules as the live web app — still on the free Spark plan.
 
 ---
 
-## What I need from you before Phase 0 starts
-1. ✔/✘ on **0.1 Firebase JS SDK** (recommended) and **0.4 technicians first**.
-2. ✔/✘ on **0.5 free APK distribution** for now (no Play Store fee yet).
-3. Install **Android Studio** (I’ll give exact steps) and create a free **Expo** account.
+## Decisions — confirmed 11 Oct 2026
+All approved: Spark plan only · same Firebase library as the web app · technicians first, then customers ·
+free APK distribution for now · Android Studio + free Expo account (Phase 0).
 
 **Estimated total:** ~12–16 working days of build time, demo-ready after Phase 4.
