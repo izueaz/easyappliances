@@ -6,38 +6,43 @@
  *  - Nothing tells Firestore the payment succeeded (no webhook). Staff check the Stripe dashboard and call markPaid().
  */
 import { doc, getDoc, runTransaction, collection, increment, updateDoc } from 'firebase/firestore';
-import { TEMPLATES } from '@shared/constants';
-import type { Job, Order } from '@shared/types';
-import { auth, db } from '../../lib/firebase';
-import { ConfigError, stripeLinks, USE_EMULATOR } from '../../lib/env';
-import { money, nowNZ } from '../../lib/time';
+import { TEMPLATES } from '../../shared/constants';
+import type { Job, Order } from '../../shared/types';
 import { jobAmount, priceCart, stripeRef } from '../common';
+import { ConfigError } from '../errors';
+import { getAuthInstance, getConfig, getDb, getPlatform } from '../runtime';
+import { money, nowNZ } from '../time';
 import type { CreatePaymentInput, PaymentStart } from '../types';
 import { notifyUser } from './notify';
 
-/** Emulator-only stand-in for a Payment Link: the app's own /pay/demo page. Never used in production. */
 function linkBase(configured: string, kind: 'repair' | 'shop', amount: number): string {
+  const { useEmulator, allowLiveStripe } = getConfig();
   if (configured) {
     // Safety: only Stripe TEST-mode links (…/test_…) are accepted unless live payments are explicitly allowed.
-    if (!/\/test_/.test(configured) && import.meta.env.VITE_STRIPE_ALLOW_LIVE !== 'true')
+    if (!/\/test_/.test(configured) && !allowLiveStripe)
       throw new Error('Payments are paused: the Stripe link is not a test-mode link and live payments are not enabled.');
     return configured;
   }
-  if (USE_EMULATOR) return `${window.location.origin}/pay/demo?kind=${kind}&amount=${amount}`;
-  throw new ConfigError('Stripe', [kind === 'repair' ? 'VITE_STRIPE_LINK_REPAIR' : 'VITE_STRIPE_LINK_SHOP']);
+  // Emulator-only stand-in for a Payment Link (the web app serves /pay/demo). Never used in production.
+  const demo = getPlatform().demoPayUrl;
+  if (useEmulator && demo) return demo(kind, amount);
+  throw new ConfigError('Stripe', [kind === 'repair' ? 'STRIPE_LINK_REPAIR' : 'STRIPE_LINK_SHOP']);
 }
 
+/** Append the reference + prefilled email without the URL class (React Native's URL lacks searchParams.set). */
 function linkTo(base: string, reference: string): string {
-  const url = new URL(base);
-  url.searchParams.set('client_reference_id', stripeRef(reference));
-  const email = auth.currentUser?.email;
-  if (email) url.searchParams.set('prefilled_email', email);
-  return url.toString();
+  const params: string[] = [`client_reference_id=${encodeURIComponent(stripeRef(reference))}`];
+  const email = getAuthInstance().currentUser?.email;
+  if (email) params.push(`prefilled_email=${encodeURIComponent(email)}`);
+  const sep = base.includes('?') ? '&' : '?';
+  return base + sep + params.join('&');
 }
 
 export async function createPayment(input: CreatePaymentInput): Promise<PaymentStart> {
-  const user = auth.currentUser;
+  const db = getDb();
+  const user = getAuthInstance().currentUser;
   if (!user) throw new Error('Sign in to pay.');
+  const { stripeLinks } = getConfig();
 
   if (input.kind !== 'order') {
     const snap = await getDoc(doc(db, 'jobs', input.jobId));
@@ -77,7 +82,7 @@ export async function createPayment(input: CreatePaymentInput): Promise<PaymentS
 
 /** Staff only: ask for a deposit before ordering parts. The customer sees a “Pay deposit” button on their job. */
 export async function requestDeposit(jobId: string, amount: number): Promise<void> {
-  const ref = doc(db, 'jobs', jobId);
+  const ref = doc(getDb(), 'jobs', jobId);
   const job = (await getDoc(ref)).data() as Job | undefined;
   if (!job) throw new Error('Job not found.');
   if (job.payment.depositPaidAt) throw new Error('A deposit has already been received for this job.');
@@ -89,6 +94,7 @@ export async function requestDeposit(jobId: string, amount: number): Promise<voi
 
 /** Staff only (rules enforce it): record a payment seen in the Stripe test dashboard. Idempotent. */
 export async function markPaid(target: { kind: 'job' | 'deposit' | 'order'; id: string }): Promise<void> {
+  const db = getDb();
   const at = nowNZ();
   if (target.kind === 'job' || target.kind === 'deposit') {
     const deposit = target.kind === 'deposit';

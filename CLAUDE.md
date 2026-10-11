@@ -23,6 +23,11 @@ The full functions-based design is kept and is demonstrated in the Emulator Suit
 | Job/order numbers, assign, status notifications | client writes, **re-checked by `firestore.rules`** | `onJobCreated`, `assignTechnician`, `onJobUpdated` |
 | Roles | custom claims via `npm run set-role` (Admin SDK, trusted machine) | `setUserRole` callable |
 
+- **Shared app logic (`core/`)**: the Spark service implementations, the `Backend` contract, alerts and time helpers
+  live in top-level `core/`, shared by the web app and the Android app. Each app calls `configureCore()` once with its
+  own Firebase instances and settings (web: `web/src/lib/core-setup.ts`). `core/` never uses `window`,
+  `import.meta.env` or `process.env`. It is outside `shared/` on purpose (the functions build copies `shared/`).
+  Web resolves it via the `@core` alias and points its `firebase/*` imports at `web/node_modules`.
 - **Swappable services**: screens only call `web/src/services` — `uploadPhoto`, `sendEmail`, `notifyUser`, `createPayment`,
   `markPaid`, `createServiceRequest`, `assignTechnician`, `updateJobStatus` (+ `newJobId`, `watchAlerts`, `markAlertRead`).
   `services/spark/` and `services/blaze/` implement the same `Backend` interface (`services/types.ts`). In blaze mode

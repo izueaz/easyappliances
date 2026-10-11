@@ -4,6 +4,7 @@
  * VITE_BACKEND_MODE=spark|blaze picks the implementation; screens do not change when the client upgrades.
  * The blaze implementation (Functions + Storage SDKs) is only downloaded in blaze mode.
  */
+import '../lib/core-setup';   // connects the shared /core logic to this app's Firebase + settings (must run first)
 import { BACKEND_MODE } from '../lib/env';
 import { sparkBackend } from './spark';
 import type { Backend } from './types';

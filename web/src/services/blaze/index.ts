@@ -22,7 +22,8 @@ export const blazeBackend: Backend = {
     validatePhoto(file);
     const path = `jobs/${jobId}/photos/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
     // storage.rules: images only, < 5 MB, ownerUid metadata must be the uploader.
-    const snap = await uploadBytes(ref(storage(), path), file, { contentType: file.type, customMetadata: { ownerUid } });
+    // The Blaze path is web-only for now, so `file` is a browser File (not a phone { uri } photo).
+    const snap = await uploadBytes(ref(storage(), path), file as Blob, { contentType: file.type, customMetadata: { ownerUid } });
     return { url: await getDownloadURL(snap.ref), path };
   },
 
