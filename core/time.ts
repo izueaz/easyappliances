@@ -5,8 +5,16 @@ export function nowNZ(d: Date = new Date()): string {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'longOffset',
   }).formatToParts(d);
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
-  const off = get('timeZoneName').replace('GMT', '') || '+00:00';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour').replace('24', '00')}:${get('minute')}:${get('second')}${off}`;
+  const hour = get('hour').replace('24', '00');
+  let off = get('timeZoneName').replace('GMT', '');
+  if (!/^[+-]\d\d:\d\d$/.test(off)) {
+    // Engines without 'longOffset' (e.g. Hermes on Android): derive the offset from NZ wall-clock time vs UTC.
+    const wall = Date.UTC(+get('year'), +get('month') - 1, +get('day'), +hour, +get('minute'), +get('second'));
+    const mins = Math.round((wall - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+    const abs = Math.abs(mins);
+    off = `${mins < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+  }
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}:${get('second')}${off}`;
 }
 
 /** "Thu 9 Oct" for a YYYY-MM-DD slot date. */

@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { Tone } from '../data/domain';
+import { useQueuedWrites } from '../data/live';
 import { colors, font, radius, space } from './theme';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
@@ -62,6 +64,59 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
   return <View style={s.loading}><ActivityIndicator color={colors.primary} size="large" /><Text style={s.body}>{label}</Text></View>;
 }
 
+export const Small = ({ children, muted = true }: { children: ReactNode; muted?: boolean }) =>
+  <Text style={[s.small, !muted && { color: colors.ink }]}>{children}</Text>;
+
+export const Row = ({ children, gap = 1, style }: { children: ReactNode; gap?: number; style?: ViewStyle }) =>
+  <View style={[{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space(gap) }, style]}>{children}</View>;
+
+const TONES: Record<Tone, [string, string]> = {
+  info: [colors.secondaryLight, colors.primaryDark], warn: [colors.warnBg, colors.warnInk], bad: [colors.badBg, colors.badInk],
+  ok: [colors.okBg, colors.okInk], plain: [colors.extraLight, colors.ink],
+};
+/** Status badge — same labels and colours as the website. */
+export function Pill({ label, tone = 'plain' }: { label: string; tone?: Tone }) {
+  const [bg, fg] = TONES[tone];
+  return <View style={[s.pill, { backgroundColor: bg }]}><Text style={[s.pillText, { color: fg }]}>{label}</Text></View>;
+}
+
+/** Two or more tabs (e.g. Open / Completed). */
+export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: [K, string][]; onChange: (k: K) => void }) {
+  return (
+    <View style={s.seg} accessibilityRole="tablist">
+      {options.map(([k, label]) => (
+        <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: value === k }}
+          style={[s.segBtn, value === k && s.segOn]}>
+          <Text style={[s.segText, value === k && { color: colors.ink }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Pick one of a few choices (e.g. availability). */
+export function Chips<K extends string>({ value, options, onChange, disabled }: { value: K; options: [K, string][]; onChange: (k: K) => void; disabled?: boolean }) {
+  return (
+    <Row>
+      {options.map(([k, label]) => (
+        <Pressable key={k} onPress={() => onChange(k)} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: value === k, disabled }}
+          style={[s.chip, value === k && s.chipOn, disabled && { opacity: 0.5 }]}>
+          <Text style={[s.chipText, value === k && { color: '#FFFFFF' }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </Row>
+  );
+}
+
+/** Tells the technician when they're working without signal and whether their changes have reached the office. */
+export function SyncBanner({ offline, pending: screenPending }: { offline: boolean; pending: boolean }) {
+  const queued = useQueuedWrites();
+  const pending = screenPending || queued > 0;
+  if (offline) return <Banner tone="warn">No signal — showing what’s saved on this phone.{pending ? ' Your changes are queued and will send automatically when you’re back online. Keep the app open until they do.' : ''}</Banner>;
+  if (pending) return <Banner>Sending your changes…</Banner>;
+  return null;
+}
+
 /** Brand: the client's logo mark (assets/logo-mark.png) + the "Easy Appliances" wordmark. */
 export function Wordmark({ size = 22 }: { size?: number }) {
   return (
@@ -87,5 +142,15 @@ const s = StyleSheet.create({
   error: { fontFamily: font.medium, fontSize: 13, color: colors.badInk },
   banner: { borderRadius: 12, padding: space(1.5) },
   bannerText: { fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
+  small: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.ink2 },
+  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' },
+  pillText: { fontFamily: font.semibold, fontSize: 12 },
+  seg: { flexDirection: 'row', backgroundColor: colors.extraLight, borderRadius: radius.control, padding: 4, gap: 4 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: colors.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 },
+  segText: { fontFamily: font.semibold, fontSize: 14, color: colors.ink2 },
+  chip: { minHeight: 40, paddingHorizontal: space(1.5), borderRadius: 999, borderWidth: 1, borderColor: colors.extra, backgroundColor: colors.card, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontFamily: font.medium, fontSize: 14, color: colors.ink },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(2), backgroundColor: colors.surface },
 });
