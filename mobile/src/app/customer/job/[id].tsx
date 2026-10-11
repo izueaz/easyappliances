@@ -6,13 +6,12 @@ import { jobAmount } from '@core/common';
 import { sparkBackend } from '@core/spark';
 import { dayLabel, money } from '@core/time';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { errorText } from '../../../data/auth';
 import { useCustomer } from '../../../data/customer';
 import { ORDINAL, STATUS, fmtDT, jobPhotos, jobTotal } from '../../../data/domain';
-import { DEMO_PAY_PREFIX } from '../../../lib/core-setup';
+import { PAID_LATER, openPayment } from '../../../lib/pay';
 import { Banner, Body, Button, Card, H1, H2, Loading, Pill, Row, Screen, Small, SyncBanner } from '../../../ui/kit';
 import { colors, font, radius, space } from '../../../ui/theme';
 
@@ -45,15 +44,7 @@ export default function TrackJob() {
     try {
       const start = await sparkBackend.createPayment({ kind: deposit ? 'deposit' : 'job', jobId: j.id });
       if (start.type !== 'redirect') throw new Error('Card payments in the app need the Blaze plan.');
-      if (start.url.startsWith(DEMO_PAY_PREFIX)) {
-        // Emulator only: the in-app stand-in for a Stripe Payment Link.
-        const params = Object.fromEntries(start.url.slice(DEMO_PAY_PREFIX.length + 1).split('&')
-          .map(kv => kv.split('=').map(decodeURIComponent) as [string, string]));
-        router.push({ pathname: '/customer/pay-demo', params });
-      } else {
-        await WebBrowser.openBrowserAsync(start.url);
-        setPayNote('Finished paying? Our office confirms payments within one business day and you’ll get a notification.');
-      }
+      if ((await openPayment(start.url)) === 'browser') setPayNote(PAID_LATER);
     } catch (x) { setPayNote(errorText(x)); }
     finally { setPaying(false); }
   };

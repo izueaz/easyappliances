@@ -6,14 +6,14 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../data/auth';
 import { useCustomer } from '../../data/customer';
-import { OPEN, STATUS, ago, firstName, jobTotal } from '../../data/domain';
+import { FUL, OPEN, STATUS, ago, firstName, jobTotal } from '../../data/domain';
 import { useMinuteTick, type WithId } from '../../data/live';
 import { Banner, Body, Button, Card, H1, H2, Loading, Pill, Row, Screen, Small, SyncBanner, Wordmark } from '../../ui/kit';
 import { colors, font, radius, space } from '../../ui/theme';
 
 export default function CustomerHome() {
   const { name, signOut } = useAuth();
-  const { me, jobs, alerts } = useCustomer();
+  const { me, jobs, alerts, orders, cart } = useCustomer();
   useMinuteTick();
   const active = jobs.data.filter(OPEN).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = jobs.data.filter(j => !OPEN(j)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -38,6 +38,7 @@ export default function CustomerHome() {
       {!me.loading && !me.data && <Banner tone="warn">We couldn’t find your customer profile. Please finish your details on the website first.</Banner>}
 
       <Button title="＋  Book a repair" onPress={() => router.push('/customer/book')} disabled={!me.data} />
+      <Button title={`🛒  Shop appliances${cart.count ? ` · ${cart.count} in cart` : ''}`} variant="secondary" onPress={() => router.push('/customer/shop')} />
 
       {next && (
         <Card>
@@ -75,6 +76,20 @@ export default function CustomerHome() {
         )) : <Small>Updates about your jobs appear here.</Small>}
         {alerts.length > 4 && <Button title="See all notifications" variant="outline" small onPress={() => router.push('/customer/alerts')} />}
       </Card>
+
+      {orders.data.length > 0 && <>
+        <H2>My orders</H2>
+        {orders.data.slice(0, 5).map(o => (
+          <Pressable key={o.id} onPress={() => router.push({ pathname: '/customer/order/[id]', params: { id: o.id } })} accessibilityRole="button"
+            accessibilityLabel={`Order ${o.orderNo}, ${money(o.total)}`}>
+            <Card>
+              <Row style={{ justifyContent: 'space-between' }}><Body>{o.orderNo} · {money(o.total)}</Body>
+                {o.payment.status === 'paid' ? <Pill label={FUL[o.fulfilment][0]} tone={FUL[o.fulfilment][1]} /> : <Pill label="Awaiting payment" tone="warn" />}</Row>
+              <Small>{o.items.map(i => `${i.name} × ${i.qty}`).join(', ')}</Small>
+            </Card>
+          </Pressable>
+        ))}
+      </>}
 
       {done.length > 0 && <>
         <H2>Service history</H2>

@@ -29,7 +29,7 @@ export default function PayDemo() {
       {done ? (
         <View style={{ gap: 16 }}>
           <Banner tone="ok">Thanks — payment sent. Our office confirms it (usually within one business day) and you’ll get a notification.</Banner>
-          <Button title="Back to my job" onPress={back} />
+          <Button title={q.kind === 'shop' ? 'Back to my order' : 'Back to my job'} onPress={back} />
         </View>
       ) : <Button title={`Pay ${money(Number(q.amount ?? 0))} (test)`} onPress={() => setDone(true)} />}
     </Screen>

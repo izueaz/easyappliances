@@ -1,5 +1,6 @@
 /** Job helpers and labels — same wording as web/src/lib/domain.ts so office, customer and technician see the same thing. */
-import type { Job, JobStatus, NotifyPrefs, TechStatus } from '@shared/types';
+import type { Fulfilment, Job, JobStatus, NotifyPrefs, Product, TechStatus } from '@shared/types';
+import { WEB_URL } from '../lib/env';
 
 export type Tone = 'info' | 'warn' | 'bad' | 'ok' | 'plain';
 
@@ -46,3 +47,13 @@ export const ago = (iso: string) => {
 export const mapsUrl = (j: Pick<Job, 'address' | 'suburb'>) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${j.address}, ${j.suburb}, Auckland`)}`;
 export const telUrl = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+// ---------- shop (same as web/src/lib/domain.ts) ----------
+export const CATS = ['Washing machines', 'Fridges & freezers', 'Ovens & cooktops', 'Dishwashers', 'Microwaves'];
+export const FUL: Record<Fulfilment, [string, Tone]> = {
+  new: ['New', 'warn'], packed: ['Packed', 'info'], out_for_delivery: ['Out for delivery', 'info'], delivered: ['Delivered', 'ok'],
+};
+/** Product photos bundled with the website (served from the live site), unless the product has its own imageUrl. */
+const BUNDLED = new Set(['prod-washer-front', 'prod-washer-top', 'prod-fridge-french', 'prod-fridge-topmount', 'prod-dishwasher', 'prod-oven', 'prod-microwave']);
+export const imgUrl = (key?: string) => (key && BUNDLED.has(key) ? `${WEB_URL}/img/${key}.jpg` : '');
+export const productImg = (p?: Pick<Product, 'imageKey' | 'imageUrl'> | null) => p?.imageUrl || imgUrl(p?.imageKey);
