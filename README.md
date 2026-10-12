@@ -1,7 +1,7 @@
 # Easy Appliances — Firebase back-end package
 
 Back end for the **Easy Appliances Web & Mobile Service Management System** (COMP807 industrial project).
-One Firebase project serves the React web app, the Expo mobile app and the admin console.
+One Firebase project serves the React web app, the Android app (Expo) and the admin console.
 
 ```
 firebase.json            Spark: Firestore + Hosting + emulator ports
@@ -23,10 +23,12 @@ seed/seed.json           sample data — identical to the hosted prototype’s d
 tests/                   Firestore security-rules tests (emulator)
 prototype/               the hosted clickable prototype (single HTML file)
 docs/data-model.md       collections, who reads/writes, job lifecycle, notifications
-docs/mobile-integration.md   connecting the Expo app to the same project
+docs/mobile-integration.md   the Android app: structure, screens, payments, notifications, build & share
+docs/android-roadmap.md      how the Android app was planned and built (phases, decisions)
 CLAUDE.md                context for Claude Code / VS Code (start here)
 web/                     React app scaffold + src/services (spark | blaze) — see web/README.md
-mobile/                  empty — scaffold the Expo app here (see docs/mobile-integration.md)
+core/                    shared app logic (Spark services, Backend contract, alerts, time) — used by web and mobile
+mobile/                  Android app (Expo, technician + customer) — see docs/mobile-integration.md
 ```
 
 ## Plan: Spark first, Blaze later
@@ -50,7 +52,7 @@ cd web; copy .env.example .env.development; npm install; npm run dev
 1. **Create the Firebase project** at console.firebase.google.com. For the full design upgrade to **Blaze** (Cloud
    Functions need it); on Spark skip Storage/Functions. Enable **Authentication** (Email/Password, Google, Apple),
    **Firestore** (production mode, region `australia-southeast1`), **Storage** and **Cloud Messaging**.
-2. **Register three apps** in Project settings: Web, iOS, Android (see `docs/mobile-integration.md`).
+2. **Register the web app** in Project settings (the Android app uses the same web config; see `docs/mobile-integration.md`).
 3. **Install tools**: Node 20, `npm i -g firebase-tools`, then `firebase login`.
 4. **Link the folder**: `cp .firebaserc.example .firebaserc` and put your project id in it.
 5. **Install & build functions**: `cd functions && npm install && npm run build` (also run `npm test`).

@@ -57,3 +57,11 @@ instead because it has no file storage; drop that field when migrating.
 `firestore.indexes.json` covers every query the apps make: a customer’s jobs/orders/messages by date, the dispatch
 board (`confirmedSlot.date` + `technicianId`), the office queue (`status` + `createdAt`), the comms log by channel,
 and the shop catalogue (`published` + `category` + `price`).
+
+## Payments — what is recorded
+- `jobs/{id}.payment`: `status` (`unpaid` → `deposit_requested` → `paid`), `callOut`, `deposit` (requested),
+  `depositPaidAt` + `depositReceived` (deposit actually received), `paidAt` + `amountPaid` (final payment actually received).
+- `orders/{id}.payment`: `status` (`pending` → `paid`), `paidAt`, `amountPaid`.
+- Spark: staff copy the received amount from the Stripe dashboard when they record the payment (`markPaid`); Blaze: the
+  Stripe webhook writes it from `amount_received`. Customers see it as **Paid amount** (and **Balance due** if short).
+  Both rule files accept only numbers from 0 to 100,000, and only from staff.

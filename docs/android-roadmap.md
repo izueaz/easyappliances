@@ -6,6 +6,20 @@ data and security rules as the live web app — still on the free Spark plan.
 
 > Legend — ✅ decided · ❓ needs your decision · 👤 you do this (account/console) · 🤖 Claude does this
 
+## Progress (13 Oct 2026)
+
+| Phase | Status |
+|---|---|
+| 0 Decisions · 1 Shared `core/` · 2 Foundation · 3 Technician app · 4 Customer app | ✅ done, verified on the emulator and on a phone |
+| 5 Notifications | ✅ local phone notifications (device tokens deferred — useful only with Blaze push) |
+| 8 Build & share (part 1) | ✅ EAS preview APK (build 6) installed and tested on a phone · App Distribution still to do |
+| 9 Wrap up | ✅ docs (`docs/mobile-integration.md`), CLAUDE.md, merge to `main` |
+| 6 QR page · 7 Maestro tests · 8 App Distribution | next |
+
+Added after phone testing: customer **shop** (catalogue → checkout → order), payments that **return into the app**,
+staff hand-over to the web admin console, and **Paid amount** (staff enter what Stripe received). Web: Sign out on every
+page and a separate Forgot password page.
+
 ---
 
 ## Phase 0 — Decisions & tools (½ day)
