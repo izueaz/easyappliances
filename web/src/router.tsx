@@ -14,6 +14,7 @@ import Home from './pages/customer/Home';
 import SignIn from './pages/customer/SignIn';
 import Register from './pages/customer/Register';
 import ForgotPassword from './pages/customer/ForgotPassword';
+import GetApp from './pages/customer/GetApp';
 import Dashboard from './pages/customer/Dashboard';
 import Book from './pages/customer/Book';
 import Review from './pages/customer/Review';
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { path: '/payment-complete', element: <PaymentComplete /> },
       { path: '/pay/demo', element: <PayDemo /> },
       { path: '/app-pay', element: <AppPay /> },
+      { path: '/app', element: <GetApp /> },
       { path: '/account', element: customer(<Account />) },
       { path: '/help', element: <Help /> },
       { path: '/tech', element: <RequireRole roles={['technician']}>{lazyEl(<TechJobs />)}</RequireRole> },
