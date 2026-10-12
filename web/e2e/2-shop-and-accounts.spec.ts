@@ -31,9 +31,11 @@ test('office confirms the payment (stock goes down) and dispatches the order', a
   await signIn(page, MERE, /\/admin$/);
   await page.goto('/admin/orders');
   await page.getByTestId(`order-${ORDER}`).click();
-  await page.getByRole('button', { name: 'Record payment received' }).click();
+  await page.getByRole('button', { name: 'Record payment received' }).click();   // amount left empty = the order total
   await toast(page, 'Payment recorded');
   await expect(page.getByTestId(`order-${ORDER}`)).toContainText('Paid');
+  await expect(page.getByText('Paid amount')).toBeVisible();
+  await expect(page.getByText('Balance due')).toHaveCount(0);
   await page.getByRole('button', { name: 'Mark as packed' }).click();
   await toast(page, 'Order updated');
   await expect(page.getByTestId(`order-${ORDER}`)).toContainText('Packed');

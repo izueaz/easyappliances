@@ -17,17 +17,24 @@ const DEMO: Array<[string, string]> = [
 export const homeFor = (role: Role | null) => (isStaffRole(role) ? '/admin' : role === 'technician' ? '/tech' : '/dashboard');
 
 export default function SignIn() {
-  const { user, role, signIn, resetPassword, blocked } = useAuth();
+  const { user, role, signIn, blocked } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
-  const next = (loc.state as { next?: string } | null)?.next;
-  const [email, setEmail] = useState('');
+  // `?next=/admin&email=…` comes from the phone app's "Open the admin console" (the app can't share its sign-in).
+  const query = new URLSearchParams(loc.search);
+  const qNext = query.get('next');
+  const next = (loc.state as { next?: string } | null)?.next ?? (qNext?.startsWith('/') && !qNext.startsWith('//') ? qNext : undefined);
+  const [email, setEmail] = useState(() => query.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user && role && !busy) return <Navigate to={next ?? homeFor(role)} replace />;
+  /** Only follow 
+ext into the area the account's role may open. */
+  const target = (r: Role) => (next && (isStaffRole(r) ? next.startsWith('/admin') : r === 'technician' ? next.startsWith('/tech') : !next.startsWith('/admin') && !next.startsWith('/tech')) ? next : homeFor(r));
+
+  if (user && role && !busy) return <Navigate to={target(role)} replace />;
 
   const go = async (em: string, pw: string) => {
     setError('');
@@ -37,15 +44,10 @@ export default function SignIn() {
     try {
       const r = await signIn(em, pw);
       toast('Signed in');
-      const allowed = next && (isStaffRole(r) ? next.startsWith('/admin') : r === 'technician' ? next.startsWith('/tech') : !next.startsWith('/admin') && !next.startsWith('/tech'));
-      nav(allowed ? next! : homeFor(r), { replace: true });
+      nav(target(r), { replace: true });
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   };
   const submit = (e: FormEvent) => { e.preventDefault(); void go(email, password); };
-  const forgot = async () => {
-    if (!validEmail(email)) return setError('Enter your email address first, then choose “Forgot password”.');
-    try { await resetPassword(email); toast('Password reset email sent', 'mail'); } catch (e) { setError(errorText(e)); }
-  };
 
   return (
     <section className="wrap page"><div className="grid g2" style={{ alignItems: 'stretch', gap: 0, maxWidth: 1040, margin: '0 auto' }}>
@@ -66,7 +68,7 @@ export default function SignIn() {
         </label>
         <FieldError msg={error || blocked} />
         <button className="btn pri block" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="between small"><button type="button" className="linkish small" onClick={forgot}>Forgot password?</button>
+        <div className="between small"><Link to="/forgot-password" state={{ email: email.trim() }}>Forgot password?</Link>
           <span className="muted">New here? <Link to="/register">Create an account</Link></span></div>
         {USE_EMULATOR && (
           <div className="stack-sm"><span className="small muted">Emulator demo accounts (password Passw0rd!):</span>

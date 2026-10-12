@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../../data/store';
-import { createPayment, jobAmount } from '../../services';
+import { createPayment, jobAmount, paidSummary } from '../../services';
 import { CH, OPEN, groupMsgs, jobPhotos, jobTotal } from '../../lib/domain';
 import { fmtDT, fmtTime, money2, ORDINAL } from '../../lib/format';
 import { dayLabel } from '../../lib/time';
@@ -29,6 +29,7 @@ export default function Track() {
   const photos = jobPhotos(j);
   const deposit = j.payment.status === 'deposit_requested';
   const due = jobAmount(j, deposit);
+  const paidNow = paidSummary(jobAmount(j, false), j.payment.amountPaid);   // what Stripe actually received
 
   const pay = async () => {
     setPaying(true);
@@ -101,9 +102,11 @@ export default function Track() {
           <div className="card stack-sm"><h3>Parts &amp; payment</h3>
             {(j.parts || []).map((p, i) => <div key={i} className="between"><span className="muted">{p.name}{p.qty > 1 ? ` × ${p.qty}` : ''}</span><strong>{money2(p.qty * p.unit)}</strong></div>)}
             <div className="between"><span className="muted">Call-out &amp; diagnosis</span><strong>{money2(j.payment.callOut)}</strong></div>
-            {j.payment.depositPaidAt && <div className="between"><span className="muted">Deposit paid</span><strong>− {money2(j.payment.deposit)}</strong></div>}
+            {j.payment.depositPaidAt && <div className="between"><span className="muted">Deposit paid</span><strong>− {money2(j.payment.depositReceived ?? j.payment.deposit)}</strong></div>}
             <hr className="divider" />
             <div className="between"><strong>{j.status === 'completed' ? 'Total' : 'Estimated total'}</strong><strong style={{ fontSize: 20 }}>{money2(jobTotal(j))}</strong></div>
+            {paidNow && <div className="between"><span className="muted">Paid amount</span><strong data-testid="paid-amount">{money2(paidNow.paid)}</strong></div>}
+            {paidNow && paidNow.balance > 0 && <div className="between"><span className="muted">Balance due</span><span className="pill warn">{money2(paidNow.balance)}</span></div>}
             {j.payment.status === 'paid' ? <span className="pill ok" style={{ alignSelf: 'flex-start' }}>Paid · thank you</span>
               : deposit ? <><div className="banner warn"><Icon name="package" size={18} /> A deposit of {money2(due)} is needed to order parts.</div>
                   <button className="btn pri block" onClick={pay} disabled={paying}>{paying ? 'Opening secure payment…' : `Pay ${money2(due)} deposit`}</button></>

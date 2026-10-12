@@ -20,6 +20,7 @@ export default function Orders() {
   const toast = useToast();
   const [selId, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [received, setReceived] = useState('');
   const sel = orders.find(o => o.id === selId) ?? orders.find(o => o.payment.status === 'pending') ?? orders.find(o => o.fulfilment === 'new') ?? orders[0];
   const week = orders.filter(o => new Date(o.createdAt).getTime() > Date.now() - 7 * 864e5);
   const pending = orders.filter(o => o.payment.status === 'pending');
@@ -47,7 +48,7 @@ export default function Orders() {
         <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) 360px' }}>
           <div className="card pad0"><div className="tbl-wrap"><table className="t"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Fulfilment</th></tr></thead><tbody>
             {loading.orders ? <tr><td colSpan={6}><Loading /></td></tr> : orders.map(o => (
-              <tr key={o.id} className={`click ${sel?.id === o.id ? 'sel' : ''}`} onClick={() => setSel(o.id)} data-testid={`order-${o.orderNo}`}>
+              <tr key={o.id} className={`click ${sel?.id === o.id ? 'sel' : ''}`} onClick={() => { setSel(o.id); setReceived(''); }} data-testid={`order-${o.orderNo}`}>
                 <td className="tnum"><strong>{o.orderNo}</strong><span className="sub">{fmtDate(o.createdAt)}</span></td>
                 <td><strong>{o.customerName}</strong><span className="sub">{o.deliveryOption === 'collect' ? 'Click & collect' : o.deliveryOption === 'express' ? 'Express' : 'Standard'}</span></td>
                 <td><span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><span className="photo" style={{ width: 48, flex: 'none', ...bg(imgUrl(o.items[0]?.imageKey)) }} /><span className="small">{o.items.map(i => i.name + (i.qty > 1 ? ' ×' + i.qty : '')).join(', ')}</span></span></td>
@@ -67,11 +68,18 @@ export default function Orders() {
               <hr className="divider" />
               {([['Subtotal', sel.subtotal], ['Delivery', sel.delivery], ['Installation', sel.installation]] as const).map(([l, v]) => <div key={l} className="between small"><span className="muted">{l}</span><span className="tnum">{v ? money2(v) : '—'}</span></div>)}
               <div className="between"><strong>Total</strong><strong className="tnum">{money2(sel.total)}</strong></div>
+              {sel.payment.amountPaid != null && <div className="between"><span className="muted">Paid amount</span><strong className="tnum">{money2(sel.payment.amountPaid)}</strong></div>}
+              {sel.payment.amountPaid != null && sel.total - sel.payment.amountPaid > 0.005 && <div className="between small"><span className="muted">Balance due</span><span className="pill warn">{money2(sel.total - sel.payment.amountPaid)}</span></div>}
               <div style={{ background: 'var(--bg)', borderRadius: 12, padding: 12 }}><span className="small muted">Deliver to</span><br /><strong className="small">{sel.address}</strong></div>
               {sel.payment.status === 'pending' ? (
                 <>
                   <div className="banner warn"><Icon name="clock" size={18} /> {BACKEND_MODE === 'spark' ? `Find payment ${sel.orderNo} (${money2(sel.total)}) in the Stripe dashboard before confirming. Prices were set by the customer’s browser — check them against the catalogue.` : 'Waiting for the Stripe webhook.'}</div>
-                  {BACKEND_MODE === 'spark' && <button className="btn pri block" disabled={busy} onClick={() => run(() => markPaid({ kind: 'order', id: sel.id }), 'Payment recorded — stock updated, customer notified')}>Record payment received</button>}
+                  {BACKEND_MODE === 'spark' && <>
+                    <label className="f" htmlFor="order-received">Amount received (from the Stripe dashboard)
+                      <input className="in" id="order-received" inputMode="decimal" placeholder={`${sel.total}`} value={received} onChange={e => setReceived(e.target.value)} />
+                    </label>
+                    <button className="btn pri block" disabled={busy} onClick={() => run(() => markPaid({ kind: 'order', id: sel.id, amount: parseFloat(received.replace(/[^0-9.]/g, '')) || sel.total }).then(() => setReceived('')), 'Payment recorded — stock updated, customer notified')}>Record payment received</button>
+                  </>}
                 </>
               ) : (
                 <>

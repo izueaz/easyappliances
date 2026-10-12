@@ -102,14 +102,16 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_KEY, STRIPE_WEBHOOK_SE
         const prodRefs = o.items.map(i => db.doc(`products/${i.productId}`));
         const prods = await Promise.all(prodRefs.map(r => tx.get(r)));
         prods.forEach((p, i) => tx.update(prodRefs[i], { stock: Math.max(0, (p.data()?.stock ?? 0) - o.items[i].qty) }));
-        tx.update(ref, { 'payment.status': 'paid', updatedAt: nowNZ() });
+        tx.update(ref, { 'payment.status': 'paid', 'payment.amountPaid': (pi.amount_received || pi.amount) / 100, updatedAt: nowNZ() });
         return o;
       });
       if (order) await notify(order.customerId, TEMPLATES.order_confirmed(order.orderNo, money(order.total)), { orderNo: order.orderNo, template: 'order_confirmed', channels: ['email'] });
     }
     if ((kind === 'job' || kind === 'deposit') && jobId && ok) {
       const ref = db.doc(`jobs/${jobId}`); const job = (await ref.get()).data() as Job;
-      await ref.update({ payment: { ...job.payment, status: kind === 'job' ? 'paid' : 'deposit_requested', paidAt: nowNZ(), intentId: pi.id, method: 'card' }, updatedAt: nowNZ() });
+      const received = (pi.amount_received || pi.amount) / 100;   // what Stripe actually took — shown as "Paid amount"
+      await ref.update({ payment: { ...job.payment, status: kind === 'job' ? 'paid' : 'deposit_requested', paidAt: nowNZ(), intentId: pi.id, method: 'card',
+        ...(kind === 'job' ? { amountPaid: received } : { depositReceived: received }) }, updatedAt: nowNZ() });
       await notify(job.customerId, `Payment of ${money(pi.amount / 100)} received for ${job.jobNo}. Thank you!`, { jobNo: job.jobNo, template: 'payment_received', channels: ['email'] });
     }
   }

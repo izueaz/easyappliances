@@ -4,6 +4,7 @@
  * VITE_BACKEND_MODE=spark|blaze picks the implementation; screens do not change when the client upgrades.
  * The blaze implementation (Functions + Storage SDKs) is only downloaded in blaze mode.
  */
+import '../lib/core-setup';   // connects the shared /core logic to this app's Firebase + settings (must run first)
 import { BACKEND_MODE } from '../lib/env';
 import { sparkBackend } from './spark';
 import type { Backend } from './types';
@@ -22,6 +23,6 @@ export const createServiceRequest: Backend['createServiceRequest'] = async (inpu
 export const assignTechnician: Backend['assignTechnician'] = async (input) => (await impl()).assignTechnician(input);
 export const updateJobStatus: Backend['updateJobStatus'] = async (input) => (await impl()).updateJobStatus(input);
 
-export { newJobId, jobAmount } from './common';
+export { newJobId, jobAmount, paidSummary } from './common';
 export { watchAlerts, markAlertRead, unreadCount, type Alert } from './alerts';
 export type * from './types';

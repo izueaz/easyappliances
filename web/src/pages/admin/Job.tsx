@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../data/store';
-import { jobAmount, markPaid, notifyUser, requestDeposit } from '../../services';
+import { jobAmount, markPaid, notifyUser, paidSummary, requestDeposit } from '../../services';
 import { BACKEND_MODE } from '../../lib/env';
 import { CH, STATUS, jobPhotos, jobTotal } from '../../lib/domain';
 import { ago, fmtDT, money2 } from '../../lib/format';
@@ -20,6 +20,7 @@ export default function AdminJob() {
   const toast = useToast();
   const [msg, setMsg] = useState('');
   const [deposit, setDeposit] = useState('');
+  const [received, setReceived] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const j = jobs.find(x => x.id === id);
@@ -36,6 +37,9 @@ export default function AdminJob() {
     try { await fn(); toast(done); } catch (e) { setError(errorText(e)); } finally { setBusy(''); }
   };
   const depositAmount = parseFloat(deposit.replace(/[^0-9.]/g, '')) || jobAmount(j, true);
+  /** The amount typed from the Stripe dashboard, or the amount due if left empty. */
+  const receivedOr = (due: number) => parseFloat(received.replace(/[^0-9.]/g, '')) || due;
+  const paidNow = paidSummary(jobAmount(j, false), j.payment.amountPaid);
 
   return (
     <>
@@ -80,7 +84,15 @@ export default function AdminJob() {
             {j.payment.deposit != null && <div className="between"><span className="muted">Deposit</span><span>{money2(j.payment.deposit)} · {j.payment.depositPaidAt ? 'received' : 'requested'}</span></div>}
             <div className="between"><span className="muted">Status</span><span className={`pill ${paid ? 'ok' : 'warn'}`} data-testid="payment-status">{paid ? 'Paid' : j.payment.status === 'deposit_requested' ? 'Deposit requested' : 'Unpaid'}</span></div>
             {!paid && BACKEND_MODE === 'spark' && <span className="small muted">Check the payment in the Stripe dashboard (reference {j.jobNo}), then record it here.</span>}
-            {!paid && j.payment.status === 'deposit_requested' && <button className="btn sec block" disabled={!!busy} onClick={() => run('dep-paid', () => markPaid({ kind: 'deposit', id: j.id }), 'Deposit recorded — customer notified')}>Record deposit received</button>}
+            {j.payment.depositReceived != null && <div className="between"><span className="muted">Deposit received</span><strong>{money2(j.payment.depositReceived)}</strong></div>}
+            {paidNow && <div className="between"><span className="muted">Paid amount</span><strong>{money2(paidNow.paid)}</strong></div>}
+            {paidNow && paidNow.balance > 0 && <div className="between"><span className="muted">Balance due</span><span className="pill warn">{money2(paidNow.balance)}</span></div>}
+            {!paid && j.payment.status === 'deposit_requested' && (
+              <div className="row" style={{ flexWrap: 'nowrap' }}>
+                <input className="in" inputMode="decimal" aria-label="Deposit amount received" placeholder={`Received $ (due ${jobAmount(j, true)})`} value={received} onChange={e => setReceived(e.target.value)} />
+                <button className="btn sec" disabled={!!busy} onClick={() => run('dep-paid', () => markPaid({ kind: 'deposit', id: j.id, amount: receivedOr(jobAmount(j, true)) }).then(() => setReceived('')), 'Deposit recorded — customer notified')}>Record deposit received</button>
+              </div>
+            )}
             {!paid && !j.payment.depositPaidAt && j.payment.status !== 'deposit_requested' && !['completed', 'cancelled'].includes(j.status) && (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <input className="in" inputMode="decimal" aria-label="Deposit amount" placeholder={`Deposit $ (default ${jobAmount(j, true)})`} value={deposit} onChange={e => setDeposit(e.target.value)} />
@@ -89,7 +101,10 @@ export default function AdminJob() {
             )}
             {!paid && j.status === 'completed' && <>
               <button className="btn out block" disabled={!!busy} onClick={() => run('inv', () => notifyUser({ customerId: j.customerId, jobNo: j.jobNo, template: 'invoice', text: `Invoice for ${j.jobNo}: ${money2(jobAmount(j, false))}. Pay securely online from your job page.` }), 'Invoice sent')}>Send invoice reminder</button>
-              <button className="btn pri block" disabled={!!busy} onClick={() => run('paid', () => markPaid({ kind: 'job', id: j.id }), 'Payment recorded — customer notified')}>Record payment received ({money2(jobAmount(j, false))})</button>
+              <label className="f" htmlFor="job-received">Amount received (from the Stripe dashboard)
+                <input className="in" id="job-received" inputMode="decimal" placeholder={`${jobAmount(j, false)}`} value={received} onChange={e => setReceived(e.target.value)} />
+              </label>
+              <button className="btn pri block" disabled={!!busy} onClick={() => run('paid', () => markPaid({ kind: 'job', id: j.id, amount: receivedOr(jobAmount(j, false)) }).then(() => setReceived('')), 'Payment recorded — customer notified')}>Record payment received ({money2(receivedOr(jobAmount(j, false)))})</button>
             </>}
             {!paid && j.status !== 'completed' && <span className="small muted">The final payment is available once the job is completed.</span>}
             <FieldError msg={error} />

@@ -34,6 +34,12 @@ service cloud.firestore {
     function counterNow(name)   { return get(/databases/$(database)/documents/counters/$(name)).data.next; }
     function counterAfter(name) { return getAfter(/databases/$(database)/documents/counters/$(name)).data.next; }
     function jobOf(jobId)       { return get(/databases/$(database)/documents/jobs/$(jobId)).data; }
+    // Amounts staff record from the Stripe dashboard ("Paid amount"): absent, or a number from 0 to 100,000.
+    function amountOk(p, k)     { return !(k in p) || (p[k] is number && p[k] >= 0 && p[k] <= 100000); }
+    function paymentAmountsOk() {
+      let p = request.resource.data.payment;
+      return amountOk(p, 'amountPaid') && amountOk(p, 'depositReceived');
+    }
 
     // ---------- customers ----------
     function customerKeys() {
@@ -145,6 +151,7 @@ service cloud.firestore {
         // office: assign / re-assign / progress / bill. Identity fields are frozen.
         if (isStaff()
             && !changed().hasAny(['jobNo', 'customerId', 'customerName', 'createdAt'])
+            && paymentAmountsOk()
             && statusMoveOk() && timelineOk()
             // a technician is only (re)assigned together with a confirmed slot and the 'assigned' status
             && (request.resource.data.technicianId == resource.data.technicianId
@@ -205,7 +212,8 @@ service cloud.firestore {
       allow create: if signedIn() && isCustomer() && newOrderOk();
       allow update: if isStaff() && changed().hasOnly(['fulfilment', 'payment', 'updatedAt'])
                     && request.resource.data.fulfilment in ['new', 'packed', 'out_for_delivery', 'delivered']
-                    && request.resource.data.payment.status in ['pending', 'paid', 'failed', 'refunded'];
+                    && request.resource.data.payment.status in ['pending', 'paid', 'failed', 'refunded']
+                    && paymentAmountsOk();
       allow delete: if isAdmin();
     }
 

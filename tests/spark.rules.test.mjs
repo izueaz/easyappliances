@@ -201,6 +201,26 @@ test('staff can bill: parts and payment status', async () => {
   await assertSucceeds(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'paid', callOut: 89, paidAt: AT, method: 'stripe-test' }, updatedAt: AT }));
 });
 
+test('paid amount: staff record what Stripe received; nonsense amounts, customers and technicians are refused', async () => {
+  const s = as('mere', 'staff');
+  const paid = (extra) => ({ payment: { status: 'paid', callOut: 89, paidAt: AT, method: 'stripe-payment-link', ...extra }, updatedAt: AT });
+  // each refused write differs from the accepted one only in the amount, so the amount check is what refuses it
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), paid({ amountPaid: -5 })));
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), paid({ amountPaid: '120.50' })));
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), paid({ amountPaid: 100000.01 })));
+  await assertFails(updateDoc(doc(s, 'jobs/j1'), paid({ amountPaid: 120.5, depositReceived: 'fifty' })));
+  await assertSucceeds(updateDoc(doc(s, 'jobs/j1'), paid({ amountPaid: 120.5, depositReceived: 50 })));
+  // orders
+  const orderPaid = (amountPaid) => ({ payment: { status: 'paid', method: 'card', provider: 'stripe', mode: 'test', paidAt: AT, amountPaid }, updatedAt: AT });
+  await assertFails(updateDoc(doc(s, 'orders/o1'), orderPaid(-1)));
+  await assertSucceeds(updateDoc(doc(s, 'orders/o1'), orderPaid(999)));
+  // customers and technicians can never set it
+  await assertFails(updateDoc(doc(as('sarah'), 'jobs/jn'), { 'payment.amountPaid': 0, updatedAt: AT }));
+  await assertFails(updateDoc(doc(as('sarah'), 'orders/o1'), { 'payment.amountPaid': 999 }));
+  await assertFails(updateDoc(doc(as('james', 'technician'), 'jobs/ji'), { 'payment.amountPaid': 10, updatedAt: AT }));
+  await assertFails(createOrder(as('sarah'), 'o9', order({ orderNo: 'SO-2322', payment: { status: 'pending', method: 'card', provider: 'stripe', mode: 'test', amountPaid: 999 } })));
+});
+
 // ---------------------------------------------------------------- technician
 test('assigned technician moves the job forward with a timeline entry', async () => {
   const t = as('james', 'technician');

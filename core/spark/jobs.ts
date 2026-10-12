@@ -3,16 +3,17 @@
  * done by the client. firestore.rules re-checks every one of them — the code here is for good UX, not security.
  */
 import { arrayUnion, collection, doc, getDoc, getDocs, query, runTransaction, updateDoc, where } from 'firebase/firestore';
-import { NEXT_STATUS } from '@shared/constants';
-import type { Job, Technician } from '@shared/types';
-import { auth, db } from '../../lib/firebase';
-import { dayLabel, nowNZ } from '../../lib/time';
+import { NEXT_STATUS } from '../../shared/constants';
+import type { Job, Technician } from '../../shared/types';
 import { assignedText, bookingText, buildJob, getSettings, statusMessage } from '../common';
+import { getAuthInstance, getDb } from '../runtime';
+import { dayLabel, nowNZ } from '../time';
 import type { AssignTechnicianInput, CreateServiceRequestInput, UpdateJobStatusInput } from '../types';
 import { notifyUser } from './notify';
 
 export async function createServiceRequest(input: CreateServiceRequestInput): Promise<{ jobId: string; jobNo: string }> {
-  const user = auth.currentUser;
+  const db = getDb();
+  const user = getAuthInstance().currentUser;
   if (!user) throw new Error('Sign in to book a repair.');
   const { callOutFee } = await getSettings();
   const ref = doc(db, 'jobs', input.jobId);
@@ -34,6 +35,7 @@ export async function createServiceRequest(input: CreateServiceRequestInput): Pr
 
 /** Office: same checks as the assignTechnician callable. */
 export async function assignTechnician({ jobId, technicianId, slotIndex, by }: AssignTechnicianInput): Promise<void> {
+  const db = getDb();
   const [jobSnap, techSnap] = await Promise.all([getDoc(doc(db, 'jobs', jobId)), getDoc(doc(db, 'technicians', technicianId))]);
   if (!jobSnap.exists()) throw new Error('Job not found.');
   if (!techSnap.exists()) throw new Error('Technician not found.');
@@ -60,7 +62,7 @@ export async function assignTechnician({ jobId, technicianId, slotIndex, by }: A
 
 /** Office or the assigned technician moves a job on; the customer is told, as onJobUpdated does. */
 export async function updateJobStatus({ jobId, status, by }: UpdateJobStatusInput): Promise<void> {
-  const snap = await getDoc(doc(db, 'jobs', jobId));
+  const snap = await getDoc(doc(getDb(), 'jobs', jobId));
   if (!snap.exists()) throw new Error('Job not found.');
   const job = snap.data() as Job;
   if (job.status === status) return;

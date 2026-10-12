@@ -14,7 +14,7 @@
     "noEmit": true,
     "types": ["vite/client", "node"],
     "baseUrl": ".",
-    "paths": { "@shared/*": ["../shared/*"] }
+    "paths": { "@shared/*": ["../shared/*"], "@core/*": ["../core/*"], "firebase/*": ["./node_modules/firebase/*"] }
   },
-  "include": ["src", "../shared", "vite.config.ts"]
+  "include": ["src", "../shared", "../core", "vite.config.ts"]
 }

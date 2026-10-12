@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BACKEND_MODE, USE_EMULATOR } from '../lib/env';
 import { firstName } from '../lib/format';
 import { isStaffRole, useAuth } from '../data/auth';
@@ -7,6 +7,7 @@ import { useCart } from '../data/cart';
 import { useStore } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/kit';
+import { useToast } from '../ui/toast';
 
 export function Logo({ dark = false, to = '/' }: { dark?: boolean; to?: string }) {
   return (
@@ -45,8 +46,10 @@ export function EnvBar() {
 const LINKS: Array<[string, string]> = [['/', 'Home'], ['/book', 'Book a Repair'], ['/track', 'Track My Job'], ['/shop', 'Shop'], ['/help', 'Support']];
 
 export function SiteShell() {
-  const { user, role } = useAuth();
+  const { user, role, signOut } = useAuth();
   const { me, messages } = useStore();
+  const nav = useNavigate();
+  const toast = useToast();
   const cart = useCart();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -79,6 +82,8 @@ export function SiteShell() {
           )}
           {user && isStaffRole(role) && <Link className="btn sec sm" to="/admin" style={{ textDecoration: 'none' }}>Admin console</Link>}
           {user && role === 'technician' && <Link className="btn sec sm" to="/tech" style={{ textDecoration: 'none' }}>My jobs</Link>}
+          {user && <button type="button" className="btn out sm" onClick={async () => { await signOut(); toast('Signed out'); nav('/'); }}>
+            <Icon name="logout" size={16} /> Sign out</button>}
           {!user && <Link className="btn pri sm" to="/signin" style={{ textDecoration: 'none' }}>Sign in</Link>}
         </div>
       </div></header>

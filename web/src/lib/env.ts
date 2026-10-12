@@ -24,13 +24,9 @@ export const cloudinary = { cloudName: e.VITE_CLOUDINARY_CLOUD_NAME ?? '', uploa
 export const emailjs = { publicKey: e.VITE_EMAILJS_PUBLIC_KEY ?? '', serviceId: e.VITE_EMAILJS_SERVICE_ID ?? '', templateId: e.VITE_EMAILJS_TEMPLATE_ID ?? '' };
 export const stripeLinks = { repair: e.VITE_STRIPE_LINK_REPAIR ?? '', shop: e.VITE_STRIPE_LINK_SHOP ?? '' };
 
-/** Thrown when a service is called but its .env settings are missing — the message says which ones. */
-export class ConfigError extends Error {
-  constructor(service: string, vars: string[]) {
-    super(`${service} is not configured: set ${vars.join(', ')} in web/.env.development (see web/.env.example).`);
-    this.name = 'ConfigError';
-  }
-}
+/** ConfigError lives in /core (shared with the Android app). */
+import { ConfigError } from '@core/errors';
+export { ConfigError };
 
 if (!firebaseConfig.projectId) {
   // Fail loudly at start-up rather than with a confusing Firestore error later.

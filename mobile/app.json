@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Easy Appliances",
+    "slug": "easy-appliances",
+    "scheme": "easyappliances",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "nz.easyappliances.app"
+    },
+    "android": {
+      "package": "nz.easyappliances.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#285993",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F5F2"
+        }
+      ],
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#305BAB"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Easy Appliances uses your photos so you can show the technician what's wrong with your appliance.",
+          "cameraPermission": "Easy Appliances uses the camera so you can photograph the fault and the model label.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c468f077-17aa-4380-b74a-b7d2d84c3133"
+      }
+    },
+    "owner": "izuraphealo"
+  }
+}

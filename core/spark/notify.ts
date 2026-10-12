@@ -3,9 +3,9 @@
  * Every send is logged in `messages`, like functions/src/notify.ts. No SMS or push on the free plan.
  */
 import { addDoc, collection, doc, getDoc } from 'firebase/firestore';
-import type { Customer, Message } from '@shared/types';
-import { db } from '../../lib/firebase';
-import { nowNZ } from '../../lib/time';
+import type { Customer, Message } from '../../shared/types';
+import { getDb } from '../runtime';
+import { nowNZ } from '../time';
 import type { NotifyResult, NotifyUserInput } from '../types';
 import { sendEmail } from './email';
 
@@ -13,6 +13,7 @@ import { sendEmail } from './email';
 export interface Recipient { name: string; email?: string; emailOptIn: boolean }
 
 export async function notifyUser(input: NotifyUserInput, known?: Recipient & { jobId?: string }): Promise<NotifyResult> {
+  const db = getDb();
   let to: Recipient | undefined = known;
   if (!to) {
     const snap = await getDoc(doc(db, 'customers', input.customerId));
