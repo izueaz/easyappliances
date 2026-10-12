@@ -97,6 +97,16 @@ rule change.
    (version code goes up automatically; Expo keeps the signing key).
 3. Testers open the link on their Android phone, allow *install unknown apps*, and install. A new build installs over the
    old one and keeps them signed in.
+4. **Team testers — Firebase App Distribution** (free on Spark; Android app `1:405633563692:android:da53e09431cb5d91daa589`,
+   tester group alias `team`). Download the APK from the EAS build page, then:
+   ```powershell
+   npx firebase appdistribution:distribute <file.apk> --app 1:405633563692:android:da53e09431cb5d91daa589 `
+     --groups team --release-notes "What changed" --project live
+   npx firebase appdistribution:testers:add --group-alias team someone@gmail.com --project live   # add a tester
+   ```
+   Testers get an email, install Google's **App Tester** app once, and are told about every new build.
+5. **Customers — the QR page** `https://easyappliances-c437c.web.app/app`: Android phones go to the link an admin pastes
+   in *Admin › Settings › Android app download link* (paste each new build's link; the printed QR never changes).
 
 Stripe stays in **test** mode: the app refuses a non-test link unless `EXPO_PUBLIC_STRIPE_ALLOW_LIVE=true`.
 
