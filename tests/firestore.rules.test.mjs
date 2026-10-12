@@ -42,6 +42,13 @@ test('staff can reassign; customers cannot', async () => {
   await assertSucceeds(updateDoc(doc(as('mere', 'staff'), 'jobs/j1'), { technicianId: 'sam' }));
   await assertFails(updateDoc(doc(as('sarah', 'customer'), 'jobs/j1'), { technicianId: 'sam' }));
 });
+test('settings: admin-only, and the QR page’s Android link must be https', async () => {
+  const admin = as('root', 'admin');
+  await assertFails(setDoc(doc(admin, 'settings/business'), { name: 'EA', androidAppUrl: 'javascript:alert(1)' }));
+  await assertFails(setDoc(doc(admin, 'settings/business'), { name: 'EA', androidAppUrl: 'http://example.com/a' }));
+  await assertSucceeds(setDoc(doc(admin, 'settings/business'), { name: 'EA', androidAppUrl: 'https://expo.dev/a' }));
+  await assertFails(setDoc(doc(as('mere', 'staff'), 'settings/business'), { name: 'EA', androidAppUrl: 'https://expo.dev/a' }));
+});
 test('paid amount: staff may record a sensible amount only; customers never', async () => {
   const s = as('mere', 'staff');
   await assertFails(updateDoc(doc(s, 'jobs/j1'), { payment: { status: 'paid', amountPaid: -1 } }));

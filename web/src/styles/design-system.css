@@ -188,3 +188,5 @@ details.faq[open] summary{color:var(--primary)}
 .devbar{background:#14213D;color:#C5DBFE;font-size:12px}
 .devbar .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:6px;flex-wrap:wrap}
 .devbar button{background:transparent;border:1px solid rgba(197,219,254,.35);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+/* Print only what matters (e.g. the QR card on /app) */
+@media print{.nav,.foot,.devbar,.no-print{display:none!important}body{background:#fff}}

@@ -22,14 +22,16 @@ export default function Settings() {
   const admin = role === 'admin';
   const [d, setD] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState('');
-  const form = d ?? Object.fromEntries([...TEXT, ...NUM].map(([k]) => [k, String(settings[k] ?? '')]));
+  const form = d ?? { ...Object.fromEntries([...TEXT, ...NUM].map(([k]) => [k, String(settings[k] ?? '')])), androidAppUrl: settings.androidAppUrl ?? '' };
 
   const save = async () => {
     const num = (k: string) => parseFloat(String(form[k]).replace(/[^0-9.]/g, ''));
     for (const [k, l] of NUM) if (!(num(k) >= 0)) return setError(`Enter a number for ${l}.`);
+    const appUrl = String(form.androidAppUrl ?? '').trim();
+    if (appUrl && !/^https:\/\/[^\s<>"]+$/.test(appUrl)) return setError('The Android app link must be a web address starting with https://');
     setError('');
     try {
-      await setDoc(doc(db, 'settings/business'), { ...Object.fromEntries(TEXT.map(([k]) => [k, String(form[k]).trim()])), ...Object.fromEntries(NUM.map(([k]) => [k, num(k)])) } as unknown as BusinessSettings);
+      await setDoc(doc(db, 'settings/business'), { ...Object.fromEntries(TEXT.map(([k]) => [k, String(form[k]).trim()])), ...Object.fromEntries(NUM.map(([k]) => [k, num(k)])), androidAppUrl: appUrl } as unknown as BusinessSettings);
       setD(null); toast('Settings saved');
     } catch (e) { setError(errorText(e)); }
   };
@@ -52,6 +54,10 @@ export default function Settings() {
           <fieldset disabled={!admin} style={{ border: 0, padding: 0, margin: 0 }} className="stack">
             <div className="grid g2" style={{ gap: 12 }}>{TEXT.map(([k, l]) => <label key={k} className="f" htmlFor={`st-${k}`}>{l}<input className="in" id={`st-${k}`} value={form[k]} onChange={e => setD({ ...form, [k]: e.target.value })} /></label>)}</div>
             <div className="grid g4" style={{ gap: 12 }}>{NUM.map(([k, l]) => <label key={k} className="f" htmlFor={`st-${k}`}>{l}<input className="in" id={`st-${k}`} inputMode="decimal" value={form[k]} onChange={e => setD({ ...form, [k]: e.target.value })} /></label>)}</div>
+            <label className="f" htmlFor="st-androidAppUrl">Android app download link
+              <input className="in" id="st-androidAppUrl" inputMode="url" placeholder="https://…" value={form.androidAppUrl} onChange={e => setD({ ...form, androidAppUrl: e.target.value })} />
+              <span className="small muted">Android phones that scan the QR code (<a href="/app" target="_blank" rel="noreferrer">/app</a>) are sent here. Paste the latest build’s install link; the printed QR code never changes.</span>
+            </label>
           </fieldset>
           <FieldError msg={error} />
         </form>

@@ -119,7 +119,14 @@ service cloud.firestore {
     // ---------- config ----------
     match /settings/{doc} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if isAdmin() && appUrlOk();
+      allow delete: if isAdmin();
+    }
+    // Same as the Spark rules: the QR page's Android link may only be an https address (or empty).
+    function appUrlOk() {
+      let d = request.resource.data;
+      return !('androidAppUrl' in d) || d.androidAppUrl == ''
+          || (d.androidAppUrl is string && d.androidAppUrl.size() <= 500 && d.androidAppUrl.matches('https://[^ <>"]+'));
     }
     match /counters/{doc} {
       allow read, write: if false;                                // functions only

@@ -257,7 +257,14 @@ service cloud.firestore {
     // ---------- config ----------
     match /settings/{doc} {
       allow read: if true;                       // public business info only — never put keys or secrets here
-      allow write: if isAdmin();
+      allow create, update: if isAdmin() && appUrlOk();
+      allow delete: if isAdmin();
+    }
+    // The QR page (/app) forwards Android phones to this link, so it may only be an https address (or empty).
+    function appUrlOk() {
+      let d = request.resource.data;
+      return !('androidAppUrl' in d) || d.androidAppUrl == ''
+          || (d.androidAppUrl is string && d.androidAppUrl.size() <= 500 && d.androidAppUrl.matches('https://[^ <>"]+'));
     }
     match /counters/{name} {
       allow read: if signedIn();

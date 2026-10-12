@@ -367,3 +367,14 @@ test('settings: public read, admin-only write; roles cannot be self-assigned via
   await assertSucceeds(updateDoc(doc(as('root', 'admin'), 'settings/business'), { callOutFee: 95 }));
   await assertFails(setDoc(doc(as('sarah'), 'users/sarah'), { role: 'admin' }));                // no such collection is writable
 });
+test('settings: the QR page’s Android link may only be an https address, set by an admin', async () => {
+  const admin = as('root', 'admin');
+  // each refused write differs from an accepted one only in the link
+  await assertFails(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: 'javascript:alert(1)' }));
+  await assertFails(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: 'http://example.com/app.apk' }));
+  await assertFails(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: 'https://x.example/a b' }));
+  await assertFails(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: 42 }));
+  await assertSucceeds(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: 'https://expo.dev/accounts/x/projects/y/builds/1' }));
+  await assertSucceeds(updateDoc(doc(admin, 'settings/business'), { androidAppUrl: '' }));
+  await assertFails(updateDoc(doc(as('mere', 'staff'), 'settings/business'), { androidAppUrl: 'https://expo.dev/a' }));
+});
