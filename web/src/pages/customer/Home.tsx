@@ -1,7 +1,9 @@
 /* F01 Landing & storefront */
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { useStore } from '../../data/store';
-import { OPEN, imgUrl, bg } from '../../lib/domain';
+import { OPEN } from '../../lib/domain';
 import { money } from '../../lib/format';
 import { Icon, type IconName } from '../../ui/Icon';
 import { IBox, Loading, StatusBadge } from '../../ui/kit';
@@ -23,6 +25,12 @@ export default function Home() {
   const { products, productsLoading, jobs, settings } = useStore();
   const feat = products.filter(p => p.published).slice(0, 4);
   const active = jobs.find(OPEN);
+  // The same address as the printed technician cards: /app sends Android phones to the current app download.
+  const appPage = `${window.location.origin}/app`;
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(appPage, { width: 300, margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } }).then(setQr).catch(() => setQr(''));
+  }, [appPage]);
   return (
     <>
       <section className="hero"><div className="hero-in">
@@ -40,7 +48,14 @@ export default function Home() {
             <div className="stat"><b>4.9 ★</b><span>from 1,200+ customers</span></div>
           </div>
         </div>
-        <div className="hero-photo" style={bg(imgUrl('hero-technician'))} role="img" aria-label="Technician servicing a washing machine">
+        {/* Animated WebP (1 MB) for every current browser; the original GIF (5.5 MB) only for browsers without WebP. */}
+        <div className="hero-photo" style={{ aspectRatio: '1 / 1', background: '#B9CCE6' }}>
+          <picture>
+            <source srcSet="/img/hero-easy-appliances.webp" type="image/webp" />
+            <img src="/img/hero-easy-appliances.gif" width={600} height={600} fetchPriority="high"
+              alt="Easy Appliances — a washing machine, fridge and oven ready for repair"
+              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', borderRadius: 20 }} />
+          </picture>
           <div className="card hero-card stack-sm" style={{ padding: 16 }}>
             {active ? (
               <>
@@ -81,10 +96,17 @@ export default function Home() {
       <section className="wrap" style={{ paddingBottom: 64 }}>
         <div className="card" style={{ background: 'var(--primary-dark)', border: 0, color: '#fff', display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap', padding: 40 }}>
           <div className="stack" style={{ flex: 1, minWidth: 260 }}>
-            <h2 style={{ color: '#fff' }}>Get the Easy Appliances app</h2>
-            <p style={{ color: '#C5DBFE' }}>Book repairs, track your technician and get notifications on Android (iOS to follow). Scan the QR code on any technician’s card to get the app.</p>
+            <h2 style={{ color: '#fff' }}>Get the app — scan to download</h2>
+            <p style={{ color: '#C5DBFE' }}>Point your Android phone’s camera at the code to install Easy Appliances. Book, track and pay for repairs from anywhere.</p>
+            <div className="row" style={{ gap: 12 }}>
+              <Link className="btn sec" to="/app" style={{ textDecoration: 'none' }}>Download for Android ›</Link>
+            </div>
+            <span className="small" style={{ color: '#C5DBFE' }}>On a phone? Tap the button instead.</span>
           </div>
-          <div style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center' }}><Icon name="qr" size={120} /><div className="small" style={{ color: '#5B6B82' }}>Coming soon</div></div>
+          <Link to="/app" aria-label="Get the Easy Appliances app" style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center', textDecoration: 'none' }} data-testid="home-app-qr">
+            {qr ? <img src={qr} alt={`QR code for ${appPage}`} width={150} height={150} style={{ display: 'block' }} /> : <Icon name="qr" size={150} />}
+            <div className="small" style={{ color: '#5B6B82', marginTop: 6 }}>{appPage.replace(/^https?:\/\//, '')}</div>
+          </Link>
         </div>
       </section>
     </>
