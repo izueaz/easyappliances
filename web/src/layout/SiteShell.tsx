@@ -74,6 +74,7 @@ export function SiteShell() {
           </Link>
           {user && role === 'customer' && (
             <>
+              <Link className="icon-btn" to="/orders" aria-label="My orders" title="My orders"><Icon name="package" /></Link>
               <Link className="icon-btn" to="/dashboard#notifications" aria-label={`Notifications, ${unread} unread`}>
                 <Icon name="bell" />{unread > 0 && <span className="badge-n">{Math.min(unread, 9)}</span>}
               </Link>

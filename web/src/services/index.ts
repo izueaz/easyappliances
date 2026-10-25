@@ -23,6 +23,6 @@ export const createServiceRequest: Backend['createServiceRequest'] = async (inpu
 export const assignTechnician: Backend['assignTechnician'] = async (input) => (await impl()).assignTechnician(input);
 export const updateJobStatus: Backend['updateJobStatus'] = async (input) => (await impl()).updateJobStatus(input);
 
-export { newJobId, jobAmount, paidSummary } from './common';
+export { newJobId, jobAmount, orderMoney, paidSummary } from './common';
 export { watchAlerts, markAlertRead, unreadCount, type Alert } from './alerts';
 export type * from './types';

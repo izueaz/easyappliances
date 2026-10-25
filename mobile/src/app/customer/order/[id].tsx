@@ -1,5 +1,5 @@
 /** Order confirmation / status (port of web Ordered) — live: payment and delivery updates from the office appear here. */
-import { paidSummary } from '@core/common';
+import { orderMoney } from '@core/common';
 import { money } from '@core/time';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,6 +11,8 @@ import { PAID_LATER, openPayment } from '../../../lib/pay';
 import { Banner, Body, Button, Card, H1, Loading, Pill, Row, Screen, Small } from '../../../ui/kit';
 import { colors, font } from '../../../ui/theme';
 
+const DELIVERY: Record<string, string> = { standard: 'Standard delivery', express: 'Express delivery', collect: 'Click & collect' };
+
 export default function OrderScreen() {
   const { id, pay } = useLocalSearchParams<{ id: string; pay?: string }>();
   const { orders } = useCustomer();
@@ -21,7 +23,7 @@ export default function OrderScreen() {
   const o = orders.data.find(x => x.id === id);
   if (!o) return <Screen><Banner tone="warn">Order not found.</Banner><Button title="‹ Home" variant="outline" onPress={home} /></Screen>;
   const paid = o.payment.status === 'paid';
-  const received = paidSummary(o.total, o.payment.amountPaid);   // what Stripe actually received
+  const m = orderMoney(o);   // same numbers as the website: total, paid, outstanding
   const [fLabel, fTone] = FUL[o.fulfilment];
 
   return (
@@ -47,18 +49,20 @@ export default function OrderScreen() {
             </Row>
           );
         })}
-        <Row style={st.between}><Body muted>Delivery</Body><Body>{o.delivery ? money(o.delivery) : 'Free'}</Body></Row>
-        {o.installation > 0 && <Row style={st.between}><Body muted>Installation</Body><Body>{money(o.installation)}</Body></Row>}
-        <Row style={st.between}><Body>Total</Body><Text style={st.total}>{money(o.total)}</Text></Row>
-        {received ? <Row style={st.between}><Body muted>Paid amount</Body><Text style={st.paid}>{money(received.paid)}</Text></Row> : null}
-        {received && received.balance > 0 ? <Row style={st.between}><Body muted>Balance due</Body><Pill label={money(received.balance)} tone="warn" /></Row> : null}
+        <Row style={st.between}><Body muted>Subtotal</Body><Body>{money(m.subtotal)}</Body></Row>
+        <Row style={st.between}><Body muted>{DELIVERY[o.deliveryOption] ?? 'Delivery'}</Body><Body>{m.delivery ? money(m.delivery) : 'Free'}</Body></Row>
+        {m.installation > 0 && <Row style={st.between}><Body muted>Installation</Body><Body>{money(m.installation)}</Body></Row>}
+        <Row style={st.between}><Body>Total</Body><Text style={st.total}>{money(m.total)}</Text></Row>
+        <Row style={st.between}><Body muted>Paid</Body><Text style={st.paid}>{money(m.paid)}</Text></Row>
+        <Row style={st.between}><Body muted>Outstanding</Body><Pill label={money(m.outstanding)} tone={m.outstanding > 0 ? 'warn' : 'ok'} /></Row>
       </Card>
       <Card>
         <Row style={st.between}><Small>Placed</Small><Small muted={false}>{fmtDT(o.createdAt)}</Small></Row>
         <Row style={st.between}><Small>Payment</Small><Pill label={paid ? 'Paid' : 'Pending'} tone={paid ? 'ok' : 'warn'} /></Row>
-        <Row style={st.between}><Small>Delivery</Small><Pill label={fLabel} tone={fTone} /></Row>
-        <Small>{o.address}</Small>
+        <Row style={st.between}><Small>Delivery status</Small><Pill label={fLabel} tone={fTone} /></Row>
+        <Small>{o.deliveryOption === 'collect' ? 'Collect from' : 'Deliver to'}: {o.address}</Small>
       </Card>
+      <Button title="All my orders" variant="secondary" onPress={() => router.replace('/customer/orders')} />
       <Button title="Keep shopping" variant="outline" onPress={() => router.replace('/customer/shop')} />
     </Screen>
   );
