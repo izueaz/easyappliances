@@ -1,7 +1,7 @@
 /** Logic shared by both plans and both apps — mirrors functions/src so every plan behaves the same. */
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, TEMPLATES } from '../shared/constants';
-import type { BusinessSettings, Job, JobStatus, OrderItem, Product } from '../shared/types';
+import type { BusinessSettings, Job, JobStatus, Order, OrderItem, Product } from '../shared/types';
 import { getDb } from './runtime';
 import { dayLabel, nowNZ } from './time';
 import type { CartLine, CreateServiceRequestInput, PhotoFile } from './types';
@@ -56,6 +56,18 @@ export function jobAmount(job: Job, deposit: boolean): number {
   const total = job.parts.reduce((a, p) => a + p.qty * p.unit, 0) + job.payment.callOut;
   if (deposit) return job.payment.deposit ?? Math.round(total * 0.3);
   return job.payment.depositPaidAt ? Math.max(0, total - (job.payment.depositReceived ?? job.payment.deposit ?? 0)) : total;
+}
+
+/**
+ * An order's money in one place (same numbers on the website and in the app): what was charged, what has been
+ * received and what is still outstanding. Orders paid before amounts were recorded count as paid in full.
+ */
+export function orderMoney(o: Pick<Order, 'subtotal' | 'delivery' | 'installation' | 'total' | 'payment'>) {
+  const paid = o.payment.amountPaid ?? (o.payment.status === 'paid' ? o.total : 0);
+  return {
+    subtotal: o.subtotal, delivery: o.delivery, installation: o.installation, total: o.total,
+    paid, outstanding: Math.max(0, Math.round((o.total - paid) * 100) / 100),
+  };
 }
 
 /** Amount actually received vs what was due (null = not recorded, e.g. paid before amounts were kept). */

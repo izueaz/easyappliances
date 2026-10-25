@@ -24,6 +24,7 @@ import Shop from './pages/customer/Shop';
 import Product from './pages/customer/Product';
 import Checkout from './pages/customer/Checkout';
 import Ordered from './pages/customer/Ordered';
+import MyOrders from './pages/customer/MyOrders';
 import Account from './pages/customer/Account';
 import Help from './pages/customer/Help';
 import { AppPay, PayDemo, PaymentComplete } from './pages/customer/Payment';
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
       { path: '/shop', element: <Shop /> },
       { path: '/shop/:id', element: <Product /> },
       { path: '/checkout', element: <Checkout /> },
+      { path: '/orders', element: customer(<MyOrders />) },
       { path: '/orders/:id', element: customer(<Ordered />) },
       { path: '/payment-complete', element: <PaymentComplete /> },
       { path: '/pay/demo', element: <PayDemo /> },

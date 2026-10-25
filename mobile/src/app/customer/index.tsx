@@ -89,6 +89,7 @@ export default function CustomerHome() {
             </Card>
           </Pressable>
         ))}
+        <Button title={`See all my orders (${orders.data.length})`} variant="outline" small onPress={() => router.push('/customer/orders')} />
       </>}
 
       {done.length > 0 && <>

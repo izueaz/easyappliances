@@ -9,6 +9,7 @@ test.describe.configure({ mode: 'serial' });
 const seed = JSON.parse(readFileSync(resolve(WEB_DIR, '..', 'seed', 'seed.json'), 'utf8')) as { products: Array<{ id: string; name: string; stock: number; price: number; published: boolean }> };
 const product = seed.products.find(p => p.published && p.stock >= 2)!;
 const ORDER = 'SO-2322';
+const nzd = (n: number) => '$' + n.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 test('customer orders a product and is sent to payment', async ({ page }) => {
   await signIn(page, SARAH, /\/dashboard$/);
@@ -25,9 +26,20 @@ test('customer orders a product and is sent to payment', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Thanks — payment sent' })).toBeVisible();
   await page.goto('/dashboard');
   await expect(page.getByText('Payment pending')).toBeVisible();
+
+  // My orders lists it with the full amount outstanding (click & collect = free delivery)
+  await page.getByRole('link', { name: 'My orders' }).click();
+  const row = page.getByTestId(`my-order-${ORDER}`);
+  await expect(row).toContainText('Awaiting payment');
+  await expect(row).toContainText('Free');
+  await expect(row.locator('.pill.warn').first()).toHaveText(nzd(product.price));
+  await row.getByRole('link', { name: ORDER }).click();
+  await expect(page.getByTestId('order-money')).toContainText('Click & collect');
+  await expect(page.getByTestId('paid-amount')).toHaveText('$0.00');
+  await expect(page.getByTestId('outstanding')).toHaveText(nzd(product.price));
 });
 
-test('office confirms the payment (stock goes down) and dispatches the order', async ({ page }) => {
+test('office confirms the payment (stock goes down) and dispatches the order', async ({ page, browser }) => {
   await signIn(page, MERE, /\/admin$/);
   await page.goto('/admin/orders');
   await page.getByTestId(`order-${ORDER}`).click();
@@ -43,6 +55,15 @@ test('office confirms the payment (stock goes down) and dispatches the order', a
   await page.goto('/admin/products');
   const stockCell = page.getByRole('row', { name: new RegExp(product.name) }).locator('td').nth(4);
   await expect(stockCell).toHaveText(new RegExp(`^${product.stock - 1}(\\D|$)`));
+
+  // The customer now sees it paid in full: nothing outstanding
+  const customer = await browser.newPage();
+  await signIn(customer, SARAH, /\/dashboard$/);
+  await customer.goto('/orders');
+  const row = customer.getByTestId(`my-order-${ORDER}`);
+  await expect(row).toContainText('Packed');
+  await expect(row.locator('.pill.ok').first()).toHaveText('$0.00');
+  await customer.close();
 });
 
 test('a new customer can register and lands on their dashboard', async ({ page }) => {

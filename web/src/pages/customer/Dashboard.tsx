@@ -103,7 +103,7 @@ export default function Dashboard() {
               </div>
             )) : <p className="muted small">Updates about your jobs and orders appear here.</p>}
           </div>
-          <div className="card stack-sm"><h3>Recent orders</h3>
+          <div className="card stack-sm"><div className="between"><h3>Recent orders</h3>{orders.length > 0 && <Link to="/orders" className="small">See all orders ›</Link>}</div>
             {orders.length ? orders.slice(0, 3).map(o => (
               <Link key={o.id} to={`/orders/${o.id}`} className="row" style={{ gap: 10, flexWrap: 'nowrap', textDecoration: 'none', color: 'inherit', fontWeight: 400 }}>
                 <span className="photo" style={{ width: 56, flex: 'none', ...bg(imgUrl(o.items[0]?.imageKey)) }} />
