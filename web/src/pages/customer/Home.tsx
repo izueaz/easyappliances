@@ -35,7 +35,7 @@ export default function Home() {
     <>
       <section className="hero"><div className="hero-in">
         <div className="stack" style={{ gap: 22 }}>
-          <span className="pill" style={{ background: 'var(--primary-dark)', color: '#C5DBFE', alignSelf: 'flex-start' }}><Icon name="shield" size={14} /> Auckland’s appliance repair specialists</span>
+          <span className="pill" style={{ background: '#EAF2FF', color: '#23447F', alignSelf: 'flex-start' }}><Icon name="shield" size={14} style={{ color: '#23447F' }} /> Auckland’s appliance repair specialists</span>
           <h1>Appliance repairs, booked in minutes — not days.</h1>
           <p className="lead">Log a fault 24/7 with photos, choose three preferred visit times and track your technician in real time. No more waiting 48 hours for an email reply.</p>
           <div className="row">

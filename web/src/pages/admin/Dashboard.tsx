@@ -36,7 +36,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="card pad0">
-          <div className="card-h"><div><h3>Incoming service requests</h3><span className="small muted">Newest first · click a row to open the job</span></div>
+          <div className="card-h"><div><h3 style={{ color: '#8FB3FF' }}>Incoming service requests</h3><span className="small muted">Newest first · click a row to open the job</span></div>
             <Link className="btn out sm" to="/admin/requests" style={{ textDecoration: 'none' }}>View all</Link></div>
           <div className="tbl-wrap"><table className="t"><thead><tr><th>Job</th><th>Customer</th><th>Appliance / fault</th><th>Preferred / confirmed</th><th>Technician</th><th>Status</th><th /></tr></thead><tbody>
             {loading.jobs ? <tr><td colSpan={7}><Loading /></td></tr> : jobs.slice(0, 7).map(j => (
@@ -59,10 +59,10 @@ export default function AdminDashboard() {
           <div className="card stack-sm"><div className="between"><h3>Technician availability</h3><span className="live on">Live</span></div>
             {technicians.map(t => { const l = jobs.filter(j => j.technicianId === t.id && OPEN(j)).length; const [sl, sk] = TSTAT[t.status] ?? ['—', '']; return (
               <div key={t.id} className="row" style={{ gap: 12, flexWrap: 'nowrap' }}><Avatar name={t.name} size={36} />
-                <div style={{ flex: 1, minWidth: 0 }}><div className="between"><strong>{t.name}</strong><span className="small muted">{l} open · {t.zone}</span></div><div className="bar" style={{ marginTop: 6 }}><i style={{ width: `${Math.min(100, l * 20)}%` }} /></div></div>
+                <div style={{ flex: 1, minWidth: 0 }}><div className="between"><strong style={{ color: '#FFFFFF' }}>{t.name}</strong><span className="small muted" style={{ color: '#FFFFFF' }}>{l} open · {t.zone}</span></div><div className="bar" style={{ marginTop: 6 }}><i style={{ width: `${Math.min(100, l * 20)}%` }} /></div></div>
                 <span className={`pill ${sk}`}>{sl}</span></div>); })}
           </div>
-          <div className="card stack-sm"><h3>Requests received · last 7 days</h3><span className="small muted">{created.reduce((a, b) => a + b, 0)} requests</span>
+          <div className="card stack-sm"><h3 style={{ color: '#8FB3FF' }}>Requests received · last 7 days</h3><span className="small muted">{created.reduce((a, b) => a + b, 0)} requests</span>
             <div className="vbars" style={{ height: 180 }}>{created.map((v, i) => (
               <div key={days[i]} className="c"><span className="small muted tnum">{v}</span><div className={`b ${i === 6 ? 'hi' : ''}`} style={{ height: Math.max(4, (v / mx) * 130) }} />
                 <span className={`small ${i === 6 ? '' : 'muted'}`}>{new Date(days[i] + 'T12:00').toLocaleDateString('en-NZ', { weekday: 'short' })}</span></div>))}</div>

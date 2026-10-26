@@ -41,7 +41,7 @@ export default function GetApp() {
     <section className="wrap page"><div className="grid g2" style={{ gap: 24, maxWidth: 960, margin: '0 auto', alignItems: 'start' }}>
       <div className="card stack no-print">
         <h1>The Easy Appliances app</h1>
-        <p className="muted">Book repairs with photos, track your technician live, pay securely and shop appliances — on your phone.</p>
+        <p style={{ color: '#FFFFFF' }}>Book repairs with photos, track your technician live, pay securely and shop appliances — on your phone.</p>
         {android
           ? <div className="banner info"><Icon name="clock" size={18} /> The Android app download is being prepared. Use the website for now — it works on your phone too.</div>
           : <div className="banner info"><Icon name="phone" size={18} /> The app is available for Android. On an iPhone or a computer, use the website — it does everything the app does.</div>}
@@ -49,10 +49,14 @@ export default function GetApp() {
         {appUrl && <a className="btn out block" href={appUrl} style={{ textDecoration: 'none' }}>Android download link</a>}
       </div>
       <div className="card stack" style={{ alignItems: 'center', textAlign: 'center' }} data-testid="qr-card">
-        <strong>Scan to get the app</strong>
+        <strong style={{ color: '#FFFFFF' }}>Scan to get the app</strong>
         {qr ? <img src={qr} alt={`QR code for ${pageUrl}`} width={240} height={240} /> : <div style={{ width: 240, height: 240 }} />}
-        <span className="small muted">{pageUrl.replace(/^https?:\/\//, '')}</span>
-        <button className="btn out no-print" type="button" onClick={() => window.print()}><Icon name="qr" size={16} /> Print this card</button>
+        <span className="small" style={{ color: '#FFFFFF' }}>{pageUrl.replace(/^https?:\/\//, '')}</span>
+        <div className="stack-sm" style={{ width: '100%' }}>
+          <div style={{ color: '#FFFFFF' }}>Point your Android phone’s camera at the code to install Easy Appliances.</div>
+          <div style={{ color: '#FFFFFF' }}>Book, track and pay for repairs from anywhere.</div>
+        </div>
+        <button className="btn out no-print" type="button" onClick={() => window.print()} style={{ color: '#FFFFFF' }}><Icon name="qr" size={16} style={{ color: '#FFFFFF' }} /> Print this card</button>
       </div>
     </div></section>
   );
