@@ -32,10 +32,15 @@
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
+    "updates": {
+      "enabled": false,
+      "fallbackToCacheTimeout": 0,
+      "checkAutomatically": "NEVER"
+    },
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "easy-appliances-mobile"
+        "projectId": "c468f077-17aa-4380-b74a-b7d2d84c3133"
       }
     },
     "experiments": {
@@ -70,12 +75,6 @@
         }
       ]
     ],
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "c468f077-17aa-4380-b74a-b7d2d84c3133"
-      }
-    },
     "owner": "izuraphealo"
   }
 }

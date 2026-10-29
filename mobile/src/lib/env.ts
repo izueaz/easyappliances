@@ -3,8 +3,22 @@
  * time ONLY where process.env.EXPO_PUBLIC_X is written out in full (an alias such as const e = process.env works in
  * development but is empty in a release build). Everything is PUBLIC — no secrets.
  */
+import { Platform } from 'react-native';
+
 export const USE_EMULATOR = process.env.EXPO_PUBLIC_USE_EMULATOR === 'true';
-export const EMULATOR_HOST = process.env.EXPO_PUBLIC_EMULATOR_HOST || '10.0.2.2';
+
+/**
+ * Where the Firebase Emulator Suite is reachable from this device:
+ *  - an explicit EXPO_PUBLIC_EMULATOR_HOST wins (a real phone on the LAN, e.g. 192.168.1.20);
+ *  - otherwise pick the right loopback per platform — Android emulators see the host PC at 10.0.2.2,
+ *    while the iOS simulator shares the Mac's network and uses localhost.
+ */
+const EXPLICIT_EMULATOR_HOST = process.env.EXPO_PUBLIC_EMULATOR_HOST?.trim();
+export const EMULATOR_HOST = EXPLICIT_EMULATOR_HOST || (Platform.OS === 'android' ? '10.0.2.2' : 'localhost');
+
+// Firebase registers a separate app per platform; an iOS build should use its own App ID when provided.
+const FIREBASE_APP_ID = process.env.EXPO_PUBLIC_FIREBASE_APP_ID ?? '';
+const FIREBASE_APP_ID_IOS = process.env.EXPO_PUBLIC_FIREBASE_APP_ID_IOS ?? '';
 
 export const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? '',
@@ -12,7 +26,7 @@ export const firebaseConfig = {
   projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? '',
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ?? '',
   messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '',
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID ?? '',
+  appId: Platform.OS === 'ios' && FIREBASE_APP_ID_IOS ? FIREBASE_APP_ID_IOS : FIREBASE_APP_ID,
 };
 
 export const cloudinary = { cloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '', uploadPreset: process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? '' };
