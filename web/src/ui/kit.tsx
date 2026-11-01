@@ -72,7 +72,7 @@ export function Kpi({ icon, label, value, delta, tone = '' }: { icon: IconName; 
 export function PageHead({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="ph-head">
-      <div className="stack-sm" style={{ gap: 4 }}><h1 className="row" style={{ gap: 12, color: '#14213D' }}>{title}</h1>{sub && <p className="muted" style={{ color: '#5B6B82' }}>{sub}</p>}</div>
+      <div className="stack-sm" style={{ gap: 4 }}><h1 className="row" style={{ gap: 12 }}>{title}</h1>{sub && <p className="muted">{sub}</p>}</div>
       {actions && <div className="row">{actions}</div>}
     </div>
   );
