@@ -32,12 +32,6 @@
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "easy-appliances-mobile"
-      }
-    },
     "experiments": {
       "typedRoutes": true
     },
