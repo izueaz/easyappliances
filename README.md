@@ -23,6 +23,7 @@ seed/seed.json           sample data — identical to the hosted prototype’s d
 tests/                   Firestore security-rules tests (emulator)
 prototype/               the hosted clickable prototype (single HTML file)
 docs/data-model.md       collections, who reads/writes, job lifecycle, notifications
+docs/admin-guide.md          accounts, roles, locked-out users, recording payments (owner/admins)
 docs/mobile-integration.md   the Android app: structure, screens, payments, notifications, build & share
 docs/android-roadmap.md      how the Android app was planned and built (phases, decisions)
 CLAUDE.md                context for Claude Code / VS Code (start here)
