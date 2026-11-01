@@ -9,7 +9,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "nz.easyappliances.app"
+      "bundleIdentifier": "nz.easyappliances.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "We need access to your camera to take photos of the appliance for your service request.",
+        "NSPhotoLibraryUsageDescription": "We need access to your photo library to attach photos of the appliance to your service request.",
+        "NSLocationWhenInUseUsageDescription": "Location is only used to help you find your address details when booking a repair.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "nz.easyappliances.app",
@@ -24,6 +31,12 @@
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "easy-appliances-mobile"
+      }
     },
     "experiments": {
       "typedRoutes": true

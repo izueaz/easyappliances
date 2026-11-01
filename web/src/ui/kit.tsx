@@ -6,8 +6,8 @@ import { FUL, STATUS } from '../lib/domain';
 import { initials } from '../lib/format';
 import { Icon, type IconName } from './Icon';
 
-export function IBox({ icon, size = 36, style }: { icon: IconName; size?: number; style?: CSSProperties }) {
-  return <span className="ibox" style={{ width: size, height: size, ...style }}><Icon name={icon} size={Math.round(size * 0.5)} /></span>;
+export function IBox({ icon, size = 36, style, iconStyle }: { icon: IconName; size?: number; style?: CSSProperties; iconStyle?: CSSProperties }) {
+  return <span className="ibox" style={{ width: size, height: size, ...style }}><Icon name={icon} size={Math.round(size * 0.5)} style={iconStyle} /></span>;
 }
 
 export function Avatar({ name, size = 36, soft = false, style }: { name?: string; size?: number; soft?: boolean; style?: CSSProperties }) {
@@ -72,7 +72,7 @@ export function Kpi({ icon, label, value, delta, tone = '' }: { icon: IconName; 
 export function PageHead({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="ph-head">
-      <div className="stack-sm" style={{ gap: 4 }}><h1 className="row" style={{ gap: 12 }}>{title}</h1>{sub && <p className="muted">{sub}</p>}</div>
+      <div className="stack-sm" style={{ gap: 4 }}><h1 className="row" style={{ gap: 12, color: '#14213D' }}>{title}</h1>{sub && <p className="muted" style={{ color: '#5B6B82' }}>{sub}</p>}</div>
       {actions && <div className="row">{actions}</div>}
     </div>
   );
