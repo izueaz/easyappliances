@@ -35,7 +35,7 @@ export const stripeLinks = { repair: process.env.EXPO_PUBLIC_STRIPE_LINK_REPAIR 
 export const ALLOW_LIVE_STRIPE = process.env.EXPO_PUBLIC_STRIPE_ALLOW_LIVE === 'true';
 
 /** The live website — used for links such as "open the admin console". */
-export const WEB_URL = 'https://easyappliances-c437c.web.app';
+export const WEB_URL = 'https://easyappliancex.web.app';
 
 if (!firebaseConfig.projectId) {
   throw new Error('Firebase is not configured: copy mobile/.env.example to mobile/.env.development and fill it in.');

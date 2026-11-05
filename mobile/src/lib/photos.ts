@@ -3,6 +3,7 @@
  * the 5 MB limit), and — emulator only — make a small data-URL copy in place of Cloudinary (like web/src/lib/local-photo.ts).
  */
 import type { NativePhoto, PhotoFile } from '@core/types';
+import { MIN_PHOTO_BYTES, MIN_PHOTO_EDGE } from '@shared/constants';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -24,18 +25,25 @@ async function prepare(asset: ImagePicker.ImagePickerAsset, n: number): Promise<
   return { uri: out.uri, name: `photo-${Date.now()}-${n}.jpg`, type: 'image/jpeg', size, base64: b64 };
 }
 
-/** Opens the camera or the gallery. Returns [] if the person cancels; throws a readable error if permission is refused. */
-export async function pickPhotos(source: 'camera' | 'gallery', room: number): Promise<NativePhoto[]> {
-  if (room <= 0) return [];
+/** Opens the camera or the gallery for one photo. Returns null if cancelled; throws a readable error otherwise. */
+export async function pickPhoto(source: 'camera' | 'gallery'): Promise<NativePhoto | null> {
   const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) throw new Error(source === 'camera'
     ? 'Camera access is off. Allow it for Easy Appliances in your phone’s Settings to take photos.'
     : 'Photo access is off. Allow it for Easy Appliances in your phone’s Settings to add photos.');
   const res = source === 'camera'
     ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
-    : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: room, quality: 1 });
-  if (res.canceled) return [];
-  return Promise.all(res.assets.slice(0, room).map(prepare));
+    : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false, quality: 1 });
+  if (res.canceled || !res.assets.length) return null;
+  const asset = res.assets[0];
+  if (Math.min(asset.width, asset.height) < MIN_PHOTO_EDGE) {
+    throw new Error(`That image is too small to be useful. Choose a photo at least ${MIN_PHOTO_EDGE} px on its shortest side.`);
+  }
+  const photo = await prepare(asset, 1);
+  if (photo.size < MIN_PHOTO_BYTES) {
+    throw new Error('That image is too small to be useful. Choose a clear photo of the appliance or model label.');
+  }
+  return photo;
 }
 
 /** Emulator-only stand-in for Cloudinary: a ~20 KB JPEG data URL stored on the job (never used in production). */

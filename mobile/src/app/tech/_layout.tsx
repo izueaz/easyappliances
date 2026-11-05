@@ -1,7 +1,7 @@
 /** Technician area — only technicians may enter (the Firestore rules enforce the same on the data). */
 import { dayLabel } from '@core/time';
 import type { Job } from '@shared/types';
-import { Redirect, Stack } from 'expo-router';
+import { Redirect, Stack, usePathname } from 'expo-router';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect } from 'react';
 import { useAuth } from '../../data/auth';
@@ -12,8 +12,9 @@ import { colors } from '../../ui/theme';
 
 export default function TechLayout() {
   const { user, role, loading } = useAuth();
+  const path = usePathname();
   if (loading) return <Loading />;
-  if (!user) return <Redirect href="/sign-in" />;
+  if (!user) return <Redirect href={{ pathname: '/sign-in', params: { next: path } }} />;
   if (role !== 'technician') return <Redirect href="/" />;
   return (
     <>

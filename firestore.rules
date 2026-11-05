@@ -260,11 +260,14 @@ service cloud.firestore {
       allow create, update: if isAdmin() && appUrlOk();
       allow delete: if isAdmin();
     }
-    // The QR page (/app) forwards Android phones to this link, so it may only be an https address (or empty).
+    // The QR page (/app) forwards phones to these links, so they may only be https addresses (or empty).
+    function urlOk(u) {
+      return u == '' || (u is string && u.size() <= 500 && u.matches('https://[^ <>"]+'));
+    }
     function appUrlOk() {
       let d = request.resource.data;
-      return !('androidAppUrl' in d) || d.androidAppUrl == ''
-          || (d.androidAppUrl is string && d.androidAppUrl.size() <= 500 && d.androidAppUrl.matches('https://[^ <>"]+'));
+      return (!('androidAppUrl' in d) || urlOk(d.androidAppUrl))
+          && (!('iosAppUrl' in d) || urlOk(d.iosAppUrl));
     }
     match /counters/{name} {
       allow read: if signedIn();

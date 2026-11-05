@@ -18,17 +18,25 @@ export function Logo({ dark = false, to = '/' }: { dark?: boolean; to?: string }
   );
 }
 
-export function ThemeButton() {
-  const [, force] = useState(0);
+export function ThemeButton({ className = '' }: { className?: string }) {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    if (cur === 'light' || cur === 'dark') return cur;
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
   const toggle = () => {
-    const r = document.documentElement;
-    const cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const next = cur === 'dark' ? 'light' : 'dark';
-    r.setAttribute('data-theme', next);
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('ea.theme', next); } catch { /* ignore */ }
-    force(x => x + 1);
+    setTheme(next);
   };
-  return <button type="button" onClick={toggle}><Icon name="moon" size={12} /> Theme</button>;
+  const label = theme === 'dark' ? 'Light' : 'Dark';
+  return (
+    <button type="button" className={className} onClick={toggle}
+      aria-label={`Switch to ${label.toLowerCase()} theme`} title={`Switch to ${label.toLowerCase()} theme`}>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} /> {label}
+    </button>
+  );
 }
 
 /** Thin bar shown only against the emulators, so nobody mistakes local data for the live site. */
@@ -38,7 +46,7 @@ export function EnvBar() {
   return (
     <div className="devbar"><div className="wrap">
       <span>Local emulator · {BACKEND_MODE} mode · {user ? `Signed in as ${name} (${role})` : 'Not signed in'}</span>
-      <span className="row" style={{ gap: 8 }}><span className="live on">Live data</span><ThemeButton /></span>
+      <span className="row" style={{ gap: 8 }}><span className="live on">Live data</span></span>
     </div></div>
   );
 }
@@ -69,6 +77,7 @@ export function SiteShell() {
           </NavLink>)}
         </nav>
         <div className="nav-r">
+          <ThemeButton className="btn out sm" />
           <Link className="icon-btn" to="/checkout" aria-label={`Cart, ${cart.count} item${cart.count === 1 ? '' : 's'}`}>
             <Icon name="cart" />{cart.count > 0 && <span className="badge-n">{cart.count}</span>}
           </Link>

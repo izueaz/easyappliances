@@ -24,6 +24,9 @@ export const cloudinary = { cloudName: e.VITE_CLOUDINARY_CLOUD_NAME ?? '', uploa
 export const emailjs = { publicKey: e.VITE_EMAILJS_PUBLIC_KEY ?? '', serviceId: e.VITE_EMAILJS_SERVICE_ID ?? '', templateId: e.VITE_EMAILJS_TEMPLATE_ID ?? '' };
 export const stripeLinks = { repair: e.VITE_STRIPE_LINK_REPAIR ?? '', shop: e.VITE_STRIPE_LINK_SHOP ?? '' };
 
+/** Temporary Expo Go tunnel URL for on-device previews; blank in normal builds. */
+export const EXPO_GO_URL = (e.VITE_EXPO_GO_URL ?? '').trim();
+
 /** ConfigError lives in /core (shared with the Android app). */
 import { ConfigError } from '@core/errors';
 export { ConfigError };

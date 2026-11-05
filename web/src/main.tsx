@@ -10,8 +10,14 @@ import { router } from './router';
 import './index.css';
 import './styles/design-system.css';
 
-// Restore the chosen colour theme before the first paint.
-try { const th = localStorage.getItem('ea.theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch { /* ignore */ }
+// Restore the chosen colour theme before the first paint. Setting an explicit
+// value also stops the dark-mode-only CSS from leaking into the light theme.
+let theme: 'light' | 'dark' = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+try {
+  const stored = localStorage.getItem('ea.theme');
+  if (stored === 'dark' || stored === 'light') theme = stored;
+} catch { /* ignore */ }
+document.documentElement.setAttribute('data-theme', theme);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

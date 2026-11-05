@@ -22,16 +22,18 @@ export default function Settings() {
   const admin = role === 'admin';
   const [d, setD] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState('');
-  const form = d ?? { ...Object.fromEntries([...TEXT, ...NUM].map(([k]) => [k, String(settings[k] ?? '')])), androidAppUrl: settings.androidAppUrl ?? '' };
+  const form = d ?? { ...Object.fromEntries([...TEXT, ...NUM].map(([k]) => [k, String(settings[k] ?? '')])), androidAppUrl: settings.androidAppUrl ?? '', iosAppUrl: settings.iosAppUrl ?? '' };
 
   const save = async () => {
     const num = (k: string) => parseFloat(String(form[k]).replace(/[^0-9.]/g, ''));
     for (const [k, l] of NUM) if (!(num(k) >= 0)) return setError(`Enter a number for ${l}.`);
     const appUrl = String(form.androidAppUrl ?? '').trim();
+    const iosUrl = String(form.iosAppUrl ?? '').trim();
     if (appUrl && !/^https:\/\/[^\s<>"]+$/.test(appUrl)) return setError('The Android app link must be a web address starting with https://');
+    if (iosUrl && !/^https:\/\/[^\s<>"]+$/.test(iosUrl)) return setError('The iPhone app link must be a web address starting with https://');
     setError('');
     try {
-      await setDoc(doc(db, 'settings/business'), { ...Object.fromEntries(TEXT.map(([k]) => [k, String(form[k]).trim()])), ...Object.fromEntries(NUM.map(([k]) => [k, num(k)])), androidAppUrl: appUrl } as unknown as BusinessSettings);
+      await setDoc(doc(db, 'settings/business'), { ...Object.fromEntries(TEXT.map(([k]) => [k, String(form[k]).trim()])), ...Object.fromEntries(NUM.map(([k]) => [k, num(k)])), androidAppUrl: appUrl, iosAppUrl: iosUrl } as unknown as BusinessSettings);
       setD(null); toast('Settings saved');
     } catch (e) { setError(errorText(e)); }
   };
@@ -57,6 +59,10 @@ export default function Settings() {
             <label className="f" htmlFor="st-androidAppUrl">Android app download link
               <input className="in" id="st-androidAppUrl" inputMode="url" placeholder="https://…" value={form.androidAppUrl} onChange={e => setD({ ...form, androidAppUrl: e.target.value })} />
               <span className="small muted">Android phones that scan the QR code (<a href="/app" target="_blank" rel="noreferrer">/app</a>) are sent here. Paste the latest build’s install link; the printed QR code never changes.</span>
+            </label>
+            <label className="f" htmlFor="st-iosAppUrl">iPhone app download link
+              <input className="in" id="st-iosAppUrl" inputMode="url" placeholder="https://…" value={form.iosAppUrl} onChange={e => setD({ ...form, iosAppUrl: e.target.value })} />
+              <span className="small muted">iPhones that scan the QR code are sent here. Paste the App Store link — or leave it blank to show the website option.</span>
             </label>
           </fieldset>
           <FieldError msg={error} />

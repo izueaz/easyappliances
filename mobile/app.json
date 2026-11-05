@@ -70,7 +70,8 @@
           "cameraPermission": "Easy Appliances uses the camera so you can photograph the fault and the model label.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font"
     ],
     "owner": "iamlazycat"
   }

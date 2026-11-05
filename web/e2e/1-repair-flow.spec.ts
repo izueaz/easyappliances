@@ -19,6 +19,7 @@ test('customer books a repair with a photo and two preferred times', async ({ pa
   await page.getByLabel('Brand').fill('Bosch');
   await page.getByLabel('Describe the fault').fill('Water left in the bottom after every cycle, error E24 on display.');
   await page.getByTestId('photo-input').setInputFiles(resolve(WEB_DIR, 'public', 'img', 'fault-washer.jpg'));
+  await page.getByRole('button', { name: 'Use photo' }).click();
   await expect(page.getByText('1 of 10 added')).toBeVisible();
   await page.locator('button.slot').nth(0).click();
   await page.locator('button.slot').nth(6).click();

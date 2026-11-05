@@ -5,7 +5,7 @@ import { useStore } from '../data/store';
 import { Icon, type IconName } from '../ui/Icon';
 import { Avatar } from '../ui/kit';
 import { useToast } from '../ui/toast';
-import { EnvBar, Logo } from './SiteShell';
+import { EnvBar, Logo, ThemeButton } from './SiteShell';
 
 type Item = [to: string, icon: IconName, label: string, count?: 'new' | 'orders' | 'enquiries'];
 const SIDE: Array<Item | [group: string]> = [
@@ -44,6 +44,7 @@ export function AdminShell() {
                   {s[3] && count(s[3]) > 0 && <span className="cnt">{count(s[3])}</span>}
                 </NavLink>)}
             {/* Always visible (the .me card below is hidden on narrow screens). */}
+            <ThemeButton className="it" />
             <button type="button" className="it" onClick={signOutNow}
               style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', color: 'var(--sidebar-ink)', padding: '10px 12px', borderRadius: 10, fontWeight: 500, border: 0, background: 'none', cursor: 'pointer', font: 'inherit', textAlign: 'left' }}>
               <Icon name="logout" size={18} /><span>Sign out</span>

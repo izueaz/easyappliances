@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AuthProvider } from '../data/auth';
+import { CustomerProvider } from '../data/customer';
 import { useNotificationTaps } from '../lib/local-notify';
 import { colors } from '../ui/theme';
 
@@ -17,9 +18,11 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <NotificationTaps />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+      <CustomerProvider>
+        <StatusBar style="dark" />
+        <NotificationTaps />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+      </CustomerProvider>
     </AuthProvider>
   );
 }

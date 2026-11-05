@@ -19,5 +19,8 @@ mobile/.expo/
 web/test-results/
 web/playwright-report/
 
+# Local npm config workaround (may contain machine-specific settings)
+mobile/.npmrc
+
 # Claude Code project notes — kept on this PC only, not uploaded to GitHub
 /CLAUDE.md

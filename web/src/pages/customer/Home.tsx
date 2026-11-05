@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { useStore } from '../../data/store';
 import { OPEN } from '../../lib/domain';
+import { EXPO_GO_URL } from '../../lib/env';
 import { money } from '../../lib/format';
 import { Icon, type IconName } from '../../ui/Icon';
 import { IBox, Loading, StatusBadge } from '../../ui/kit';
@@ -27,10 +28,22 @@ export default function Home() {
   const active = jobs.find(OPEN);
   // The same address as the printed technician cards: /app sends Android phones to the current app download.
   const appPage = `${window.location.origin}/app`;
-  const [qr, setQr] = useState('');
+  const androidUrl = settings.androidAppUrl?.trim() || appPage;
+  const iosUrl = settings.iosAppUrl?.trim() || appPage;
+  const expoUrl = EXPO_GO_URL;
+  const [qrs, setQrs] = useState({ android: '', ios: '', expo: '' });
   useEffect(() => {
-    QRCode.toDataURL(appPage, { width: 300, margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } }).then(setQr).catch(() => setQr(''));
-  }, [appPage]);
+    const opts = { width: 300, margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } };
+    let alive = true;
+    Promise.all([
+      QRCode.toDataURL(androidUrl, opts),
+      QRCode.toDataURL(iosUrl, opts),
+      expoUrl ? QRCode.toDataURL(expoUrl, opts) : Promise.resolve(''),
+    ])
+      .then(([android, ios, expo]) => { if (alive) setQrs({ android, ios, expo }); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [androidUrl, iosUrl, expoUrl]);
   return (
     <>
       <section className="hero"><div className="hero-in">
@@ -94,19 +107,32 @@ export default function Home() {
       </div></section>
 
       <section className="wrap" style={{ paddingBottom: 64 }}>
-        <div className="card" style={{ background: 'var(--primary-dark)', border: 0, color: '#fff', display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap', padding: 40 }}>
+        <div className="card" style={{ background: '#23447F', border: 0, color: '#fff', display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap', padding: 40 }}>
           <div className="stack" style={{ flex: 1, minWidth: 260 }}>
             <h2 style={{ color: '#fff' }}>Get the app — scan to download</h2>
-            <p style={{ color: '#C5DBFE' }}>Point your Android phone’s camera at the code to install Easy Appliances. Book, track and pay for repairs from anywhere.</p>
-            <div className="row" style={{ gap: 12 }}>
-              <Link className="btn sec" to="/app" style={{ textDecoration: 'none' }}>Download for Android ›</Link>
+            <p style={{ color: '#C5DBFE' }}>Point your phone’s camera at the code to install Easy Appliances. Book, track and pay for repairs from anywhere.</p>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <Link className="btn sec" to="/app" style={{ textDecoration: 'none' }}>Android ›</Link>
+              <Link className="btn out" to="/app" style={{ textDecoration: 'none' }}>iPhone ›</Link>
             </div>
-            <span className="small" style={{ color: '#C5DBFE' }}>On a phone? Tap the button instead.</span>
+            <span className="small" style={{ color: '#C5DBFE' }}>On a phone? Tap a button instead.</span>
           </div>
-          <Link to="/app" aria-label="Get the Easy Appliances app" style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center', textDecoration: 'none' }} data-testid="home-app-qr">
-            {qr ? <img src={qr} alt={`QR code for ${appPage}`} width={150} height={150} style={{ display: 'block' }} /> : <Icon name="qr" size={150} />}
-            <div className="small" style={{ color: '#5B6B82', marginTop: 6 }}>{appPage.replace(/^https?:\/\//, '')}</div>
-          </Link>
+          <div className="row" style={{ gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link to="/app" aria-label="Get the Easy Appliances app for Android" style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center', textDecoration: 'none' }} data-testid="home-app-qr-android">
+              {qrs.android ? <img src={qrs.android} alt={`Android QR code for ${androidUrl}`} width={140} height={140} style={{ display: 'block' }} /> : <Icon name="qr" size={140} />}
+              <div className="small" style={{ color: '#5B6B82', marginTop: 6, fontWeight: 600 }}>Android</div>
+            </Link>
+            <Link to="/app" aria-label="Get the Easy Appliances app for iPhone" style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center', textDecoration: 'none' }} data-testid="home-app-qr-ios">
+              {qrs.ios ? <img src={qrs.ios} alt={`iPhone QR code for ${iosUrl}`} width={140} height={140} style={{ display: 'block' }} /> : <Icon name="qr" size={140} />}
+              <div className="small" style={{ color: '#5B6B82', marginTop: 6, fontWeight: 600 }}>iPhone</div>
+            </Link>
+            {expoUrl && (
+              <a href={expoUrl} aria-label="Open the Easy Appliances developer preview in Expo Go" style={{ background: '#fff', color: '#23447F', borderRadius: 16, padding: 16, textAlign: 'center', textDecoration: 'none' }} data-testid="home-app-qr-expo">
+                {qrs.expo ? <img src={qrs.expo} alt={`Expo Go QR code for ${expoUrl}`} width={140} height={140} style={{ display: 'block' }} /> : <Icon name="qr" size={140} />}
+                <div className="small" style={{ color: '#5B6B82', marginTop: 6, fontWeight: 600 }}>Expo Go preview</div>
+              </a>
+            )}
+          </div>
         </div>
       </section>
     </>

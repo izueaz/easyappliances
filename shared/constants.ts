@@ -23,6 +23,9 @@ export const VISIT_WINDOWS = ['8:00 – 10:00 am', '10:00 am – 12:00 pm', '12:
 export const APPLIANCES = ['Washing machine', 'Dryer', 'Fridge', 'Freezer', 'Oven', 'Cooktop', 'Dishwasher', 'Microwave'];
 export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+/** Reject icons, thumbnails and files too small to be a usable photo of the appliance. */
+export const MIN_PHOTO_EDGE = 320;
+export const MIN_PHOTO_BYTES = 8 * 1024;
 
 /** Notification templates — used by functions/src/notify.ts */
 export const TEMPLATES = {

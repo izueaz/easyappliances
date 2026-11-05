@@ -125,6 +125,7 @@ export interface BusinessSettings {
   name: string; gst: string; phone: string; email: string; address: string; hours: string;
   callOutFee: number; installationFee: number; freeDeliveryOver: number; expressDelivery: number;
   androidAppUrl?: string;         // https link the /app page (QR code) sends Android phones to — set by an admin
+  iosAppUrl?: string;             // https link the /app page (QR code) sends iPhones to — set by an admin
 }
 
 export const COLLECTIONS = ['customers', 'technicians', 'jobs', 'products', 'orders', 'messages', 'enquiries', 'settings'] as const;

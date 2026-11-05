@@ -19,6 +19,8 @@ interface ImportMetaEnv {
   readonly VITE_STRIPE_LINK_REPAIR?: string;
   readonly VITE_STRIPE_LINK_SHOP?: string;
   readonly VITE_STRIPE_PUBLISHABLE_KEY?: string;
+  /** Temporary Expo Go tunnel URL (exp://...). When set, the site shows a developer-preview QR. */
+  readonly VITE_EXPO_GO_URL?: string;
   /** Must be exactly 'true' before a live (non-test) Stripe Payment Link is accepted. Leave unset while in Sandbox. */
   readonly VITE_STRIPE_ALLOW_LIVE?: string;
 }

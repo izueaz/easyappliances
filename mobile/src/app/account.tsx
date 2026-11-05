@@ -14,7 +14,7 @@ export default function Account() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
-  if (!user) return <Redirect href="/sign-in" />;
+  if (!user) return <Redirect href={{ pathname: '/sign-in', params: { next: '/account' } }} />;
 
   const submit = async () => {
     setError(''); setDone('');

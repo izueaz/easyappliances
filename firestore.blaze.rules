@@ -122,11 +122,14 @@ service cloud.firestore {
       allow create, update: if isAdmin() && appUrlOk();
       allow delete: if isAdmin();
     }
-    // Same as the Spark rules: the QR page's Android link may only be an https address (or empty).
+    // Same as the Spark rules: the QR page's app links may only be https addresses (or empty).
+    function urlOk(u) {
+      return u == '' || (u is string && u.size() <= 500 && u.matches('https://[^ <>"]+'));
+    }
     function appUrlOk() {
       let d = request.resource.data;
-      return !('androidAppUrl' in d) || d.androidAppUrl == ''
-          || (d.androidAppUrl is string && d.androidAppUrl.size() <= 500 && d.androidAppUrl.matches('https://[^ <>"]+'));
+      return (!('androidAppUrl' in d) || urlOk(d.androidAppUrl))
+          && (!('iosAppUrl' in d) || urlOk(d.iosAppUrl));
     }
     match /counters/{doc} {
       allow read, write: if false;                                // functions only

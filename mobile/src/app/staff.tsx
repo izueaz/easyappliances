@@ -12,7 +12,7 @@ import { Banner, Body, Button, Card, H1, Screen, Small, Wordmark } from '../ui/k
 
 export default function Staff() {
   const { user, role, name, signOut } = useAuth();
-  if (!user) return <Redirect href="/sign-in" />;
+  if (!user) return <Redirect href={{ pathname: '/sign-in', params: { next: '/staff' } }} />;
   if (role === 'technician' || role === 'customer') return <Redirect href="/" />;
   const email = user.email ?? '';
   const open = () => Linking.openURL(`${WEB_URL}/signin?next=${encodeURIComponent('/admin')}${email ? `&email=${encodeURIComponent(email)}` : ''}`);

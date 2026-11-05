@@ -4,19 +4,26 @@
  *  - users/{uid}.active == false (switched off by an admin) signs the person out immediately
  *  - after a verified email change, the profile emails follow the new sign-in email
  */
+import { nowNZ } from '@core/time';
+import type { Customer, Role } from '@shared/types';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, verifyBeforeUpdateEmail, type User,
+  EmailAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, updateProfile, verifyBeforeUpdateEmail, type User,
 } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
-import type { Customer, Role } from '@shared/types';
+import { doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
 export interface Session { user: User | null; role: Role | null; name: string; loading: boolean; blocked: string }
 
+export interface RegisterInput {
+  email: string; password: string; name: string; phone: string; address: string; suburb: string;
+  type: 'residential' | 'commercial'; smsUpdates: boolean;
+}
+
 interface AuthApi extends Session {
   signIn(email: string, password: string): Promise<Role>;
+  register(input: RegisterInput): Promise<void>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<void>;
   changeLogin(input: { currentPassword: string; newEmail?: string; newPassword?: string }): Promise<{ emailLinkSentTo?: string; passwordChanged: boolean }>;
@@ -62,6 +69,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const profile = await getDoc(doc(db, 'users', cred.user.uid)).catch(() => null);
       if (profile?.exists() && profile.data().active === false) { await fbSignOut(auth); throw new Error(DEACTIVATED); }
       return roleOf(cred.user, true);
+    },
+    async register(i) {
+      const cred = await createUserWithEmailAndPassword(auth, i.email.trim(), i.password);
+      await updateProfile(cred.user, { displayName: i.name });
+      const profile: Customer = {
+        name: i.name, email: i.email.trim(), phone: i.phone.trim(), address: i.address.trim(), suburb: i.suburb.trim(),
+        city: 'Auckland', postcode: '', type: i.type, since: nowNZ().slice(0, 10),
+        prefs: { push: i.smsUpdates, sms: i.smsUpdates, email: true },
+      };
+      await setDoc(doc(db, 'customers', cred.user.uid), profile);
+      await setDoc(doc(db, 'users', cred.user.uid), { email: cred.user.email ?? i.email.trim(), name: i.name, role: 'customer', active: true, createdAt: nowNZ() });
+      setS({ user: cred.user, role: 'customer', name: i.name, loading: false, blocked: '' });
     },
     async signOut() { await fbSignOut(auth); },
     async resetPassword(email) { await sendPasswordResetEmail(auth, email.trim()); },

@@ -1,13 +1,14 @@
 /** Book a repair (port of web F05): appliance, fault, photos from camera/gallery (≤ 10), up to 3 preferred times. */
 import { dayLabel, money } from '@core/time';
-import { APPLIANCES, MAX_PHOTOS, VISIT_WINDOWS } from '@shared/constants';
+import type { NativePhoto } from '@core/types';
+import { APPLIANCES, MAX_PHOTOS, MIN_PHOTO_EDGE, VISIT_WINDOWS } from '@shared/constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { errorText } from '../../data/auth';
 import { useCustomer } from '../../data/customer';
 import { NOTIFY, ORDINAL, nextDays } from '../../data/domain';
-import { pickPhotos } from '../../lib/photos';
+import { pickPhoto } from '../../lib/photos';
 import { Banner, Body, Button, Card, Chips, Field, H1, H2, Row, Screen, Small } from '../../ui/kit';
 import { colors, font, radius, space } from '../../ui/theme';
 
@@ -15,15 +16,21 @@ export default function Book() {
   const { draft: d, updateDraft: update, me, settings } = useCustomer();
   const [e, setE] = useState<{ fault?: string; slots?: string }>({});
   const [busy, setBusy] = useState<'camera' | 'gallery' | null>(null);
+  const [pending, setPending] = useState<NativePhoto | null>(null);
   const days = nextDays(6);
   const [day, setDay] = useState(days[0]);
   const notify = d.notify ?? me.data?.prefs ?? { email: true, push: true, sms: false };
 
-  const addPhotos = async (source: 'camera' | 'gallery') => {
+  const addPhoto = async (source: 'camera' | 'gallery') => {
     setBusy(source);
-    try { const add = await pickPhotos(source, MAX_PHOTOS - d.photos.length); if (add.length) update({ photos: [...d.photos, ...add] }); }
+    try { const photo = await pickPhoto(source); if (photo) setPending(photo); }
     catch (x) { Alert.alert('Photos', errorText(x)); }
     finally { setBusy(null); }
+  };
+  const usePhoto = () => {
+    if (!pending || d.photos.length >= MAX_PHOTOS) return setPending(null);
+    update({ photos: [...d.photos, pending] });
+    setPending(null);
   };
   const selIdx = (date: string, w: string) => d.slots.findIndex(s => s.date === date && s.window === w);
   const pickSlot = (date: string, window: string) => {
@@ -77,11 +84,11 @@ export default function Book() {
           )}
           {d.photos.length < MAX_PHOTOS && (
             <Row style={{ flexWrap: 'nowrap' }}>
-              <View style={{ flex: 1 }}><Button title="Take photo" variant="secondary" small busy={busy === 'camera'} disabled={!!busy} onPress={() => void addPhotos('camera')} /></View>
-              <View style={{ flex: 1 }}><Button title="From gallery" variant="secondary" small busy={busy === 'gallery'} disabled={!!busy} onPress={() => void addPhotos('gallery')} /></View>
+              <View style={{ flex: 1 }}><Button title="Take photo" variant="secondary" small busy={busy === 'camera'} disabled={!!busy} onPress={() => void addPhoto('camera')} /></View>
+              <View style={{ flex: 1 }}><Button title="From gallery" variant="secondary" small busy={busy === 'gallery'} disabled={!!busy} onPress={() => void addPhoto('gallery')} /></View>
             </Row>
           )}
-          <Small>Photos of the fault and the model label help the technician bring the right parts.</Small>
+          <Small>Photos of the appliance, fault or model label only. Choose images at least {MIN_PHOTO_EDGE} px on the shortest side.</Small>
         </Card>
 
         <Card>
@@ -126,6 +133,19 @@ export default function Book() {
 
         <Button title="Continue to review" onPress={toReview} />
       </Screen>
+      <Modal visible={!!pending} transparent animationType="fade" onRequestClose={() => setPending(null)}>
+        <View style={st.modalBackdrop}>
+          <View style={st.modalCard}>
+            <H2>Is this photo relevant?</H2>
+            <Body muted>Only add photos of the appliance, the fault or the model label. Remove anything unrelated.</Body>
+            {pending ? <Image source={{ uri: pending.uri }} style={st.modalImg} resizeMode="contain" accessibilityLabel="Selected photo preview" /> : null}
+            <Row style={{ flexWrap: 'nowrap' }}>
+              <View style={{ flex: 1 }}><Button title="Remove" variant="outline" onPress={() => setPending(null)} /></View>
+              <View style={{ flex: 1 }}><Button title="Use photo" onPress={usePhoto} /></View>
+            </Row>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -143,4 +163,7 @@ const st = StyleSheet.create({
   slotOn: { borderColor: colors.primary, backgroundColor: colors.secondaryLight },
   slotText: { fontFamily: font.medium, fontSize: 15, color: colors.ink },
   ordinal: { fontFamily: font.semibold, fontSize: 12, color: colors.primary },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,33,61,0.55)', justifyContent: 'center', padding: space(2) },
+  modalCard: { backgroundColor: colors.card, borderRadius: radius.card, padding: space(2), gap: space(1.5) },
+  modalImg: { width: '100%', height: 280, borderRadius: radius.control, backgroundColor: colors.extraLight },
 });

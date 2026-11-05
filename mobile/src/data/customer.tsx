@@ -48,11 +48,12 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid ?? '';
   const me = useLiveDoc<Customer>(uid ? doc(db, 'customers', uid) : null, `customer:${uid}`);
   const jobs = useLiveQuery<Job>(uid ? query(collection(db, 'jobs'), where('customerId', '==', uid)) : null, `my-jobs:${uid}`);
-  const settings = useLiveDoc<BusinessSettings>(uid ? doc(db, 'settings', 'business') : null, 'settings');
+  // Settings and published products are public reads, so the shop and home page work before sign-in too.
+  const settings = useLiveDoc<BusinessSettings>(doc(db, 'settings', 'business'), 'settings');
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [draft, setDraft] = useState<BookingDraft>(blank);
   // Rules: customers may only list published products, and only their own orders (same queries as the website).
-  const products = useLiveQuery<Product>(uid ? query(collection(db, 'products'), where('published', '==', true)) : null, 'products:published');
+  const products = useLiveQuery<Product>(query(collection(db, 'products'), where('published', '==', true)), 'products:published');
   const orders = useLiveQuery<Order>(uid ? query(collection(db, 'orders'), where('customerId', '==', uid), orderBy('createdAt', 'desc')) : null, `my-orders:${uid}`);
 
   const [lines, setLines] = useState<CartLine[]>([]);
