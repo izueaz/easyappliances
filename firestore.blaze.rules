@@ -25,14 +25,20 @@ service cloud.firestore {
       let p = request.resource.data.get('payment', {});
       return amountOk(p, 'amountPaid') && amountOk(p, 'depositReceived');
     }
+    // Same as the Spark rules: verified sign-in email, and international phones ("+64 213301188").
+    function verified()   { return request.auth.token.get('email_verified', false) == true; }
+    function phoneOk(p)   { return p is string && p.matches('[+][1-9][0-9]{0,3} [0-9]{5,12}'); }
 
     // ---------- customers ----------
     match /customers/{customerId} {
       allow read: if signedIn() && (uid() == customerId || isStaff() || isTech());
       allow create: if signedIn() && uid() == customerId
-                    && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs']);
+                    && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs'])
+                    && request.resource.data.email == request.auth.token.get('email', '')
+                    && phoneOk(request.resource.data.phone);
       allow update: if (signedIn() && uid() == customerId
-                        && !changed().hasAny(['since', 'type']))   // customers can’t re-type themselves
+                        && !changed().hasAny(['since', 'type'])    // customers can’t re-type themselves
+                        && (!changed().hasAny(['phone']) || phoneOk(request.resource.data.phone)))
                     || isStaff();
       allow delete: if isAdmin();
     }
@@ -66,7 +72,7 @@ service cloud.firestore {
                  || (isTech() && resource.data.technicianId == uid()));
 
       // Customers create their own request; server assigns jobNo & sends notifications.
-      allow create: if signedIn()
+      allow create: if signedIn() && verified()
                     && request.resource.data.customerId == uid()
                     && request.resource.data.status == 'new'
                     && request.resource.data.technicianId == null

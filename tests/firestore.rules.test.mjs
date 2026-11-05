@@ -20,7 +20,7 @@ before(async () => {
 });
 after(() => env.cleanup());
 
-const as = (uid, role) => env.authenticatedContext(uid, { role }).firestore();
+const as = (uid, role, verified = true) => env.authenticatedContext(uid, { role, email: `${uid}@x.nz`, email_verified: verified }).firestore();
 const newJob = (uid) => ({ customerId: uid, status: 'new', technicianId: null, slots: [{ date: '2026-10-10', window: '8:00 – 10:00 am' }], photoCount: 2, fault: 'Leaking from the door seal' });
 
 test('customer reads own job but not someone else’s', async () => {
@@ -32,6 +32,13 @@ test('customer can create a new request for themselves only', async () => {
   await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new2'), newJob('ben')));
   await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new3'), { ...newJob('sarah'), status: 'completed' }));
   await assertFails(setDoc(doc(as('sarah', 'customer'), 'jobs/new4'), { ...newJob('sarah'), photoCount: 11 }));
+});
+test('blaze: a customer must verify their email before booking; profiles need an international phone', async () => {
+  await assertFails(setDoc(doc(as('sarah', 'customer', false), 'jobs/nv'), newJob('sarah')));
+  await assertSucceeds(setDoc(doc(as('sarah', 'customer'), 'jobs/nv'), newJob('sarah')));
+  const profile = (phone) => ({ name: 'New', email: 'newbie@x.nz', phone, prefs: { push: true, sms: true, email: true } });
+  await assertFails(setDoc(doc(as('newbie', 'customer'), 'customers/newbie'), profile('123456789')));
+  await assertSucceeds(setDoc(doc(as('newbie', 'customer'), 'customers/newbie'), profile('+64 213301188')));
 });
 test('assigned technician can update status but not reassign', async () => {
   await assertSucceeds(updateDoc(doc(as('james', 'technician'), 'jobs/j1'), { status: 'in_progress' }));

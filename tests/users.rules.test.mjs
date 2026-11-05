@@ -13,7 +13,7 @@ after(() => env.cleanup());
 
 const AT = '2026-10-10T09:00:00+13:00';
 /** A signed-in user with a role claim and a sign-in email. */
-const as = (uid, role, email = `${uid}@x.nz`) => env.authenticatedContext(uid, { ...(role ? { role } : {}), email }).firestore();
+const as = (uid, role, email = `${uid}@x.nz`) => env.authenticatedContext(uid, { ...(role ? { role } : {}), email, email_verified: true }).firestore();
 const profile = (uid, role, active = true) => ({ email: `${uid}@x.nz`, name: uid, role, active, createdAt: AT });
 
 beforeEach(async () => {
@@ -85,7 +85,7 @@ test('a deactivated customer can read their own profile (to see why) but nothing
   await assertFails(getDoc(doc(g, 'customers/gone')));
   await assertFails(getDoc(doc(g, 'jobs/jg')));
   await assertFails(getDocs(query(collection(g, 'jobs'), where('customerId', '==', 'gone'))));
-  await assertFails(updateDoc(doc(g, 'customers/gone'), { phone: '029' }));
+  await assertFails(updateDoc(doc(g, 'customers/gone'), { phone: '+64 291112222' }));
   await assertFails(setDoc(doc(g, 'enquiries/e1'), { at: AT, customerId: 'gone', name: 'G', email: 'gone@x.nz', subject: 'Hi', jobNo: null, message: 'Please help me', status: 'open' }));
 });
 test('a deactivated technician loses access to their jobs', async () => {
@@ -124,5 +124,5 @@ test('email sync: a user may set their profile email only to their verified sign
   await assertSucceeds(updateDoc(doc(s, 'users/sarah'), { email: 'sarah.new@x.nz' }));
   await assertFails(updateDoc(doc(s, 'customers/sarah'), { email: 'anything@x.nz' }));
   await assertSucceeds(updateDoc(doc(s, 'customers/sarah'), { email: 'sarah.new@x.nz' }));
-  await assertSucceeds(updateDoc(doc(s, 'customers/sarah'), { phone: '029 111' }));   // other fields unaffected
+  await assertSucceeds(updateDoc(doc(s, 'customers/sarah'), { phone: '+64 291112222' }));   // other fields unaffected
 });

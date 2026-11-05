@@ -29,6 +29,7 @@ interface CheckoutInput {
 
 export const createCheckout = onCall({ secrets: [STRIPE_KEY] }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in to place an order.');
+  if (req.auth.token.email_verified !== true) throw new HttpsError('failed-precondition', 'Verify your email address before placing an order.');
   const input = req.data as CheckoutInput;
   if (!Array.isArray(input.items) || !input.items.length || input.items.length > 20) throw new HttpsError('invalid-argument', 'Your cart is empty.');
 

@@ -40,6 +40,10 @@ service cloud.firestore {
       let p = request.resource.data.payment;
       return amountOk(p, 'amountPaid') && amountOk(p, 'depositReceived');
     }
+    // The person clicked the "verify your email" link (Firebase Auth sets email_verified in the sign-in token).
+    function verified()  { return request.auth.token.get('email_verified', false) == true; }
+    // International phone as saved by the apps: "+<country code> <national digits>", e.g. "+64 213301188" (core/contact.ts).
+    function phoneOk(p)  { return p is string && p.matches('[+][1-9][0-9]{0,3} [0-9]{5,12}'); }
 
     // ---------- customers ----------
     function customerKeys() {
@@ -51,10 +55,14 @@ service cloud.firestore {
       allow create: if signedIn() && uid() == customerId
                     && request.resource.data.keys().hasOnly(customerKeys())
                     && request.resource.data.keys().hasAll(['name', 'email', 'phone', 'prefs'])
-                    && request.resource.data.get('type', 'residential') in ['residential', 'commercial'];
+                    && request.resource.data.get('type', 'residential') in ['residential', 'commercial']
+                    && request.resource.data.email == request.auth.token.get('email', '')
+                    && phoneOk(request.resource.data.phone);
       allow update: if (signedIn() && uid() == customerId
                         && request.resource.data.keys().hasOnly(customerKeys())
                         && !changed().hasAny(['since', 'type'])
+                        // a new phone must be international; older local numbers stay valid until changed
+                        && (!changed().hasAny(['phone']) || phoneOk(request.resource.data.phone))
                         // the profile email may only follow the verified sign-in email (after an email change)
                         && (!changed().hasAny(['email']) || request.resource.data.email == request.auth.token.get('email', '')))
                     || isStaff();
@@ -145,7 +153,8 @@ service cloud.firestore {
                  || resource.data.customerId == uid()
                  || (isTech() && resource.data.technicianId == uid()));
 
-      allow create: if signedIn() && (isCustomer() || isStaff()) && newJobOk();
+      // A customer must have verified their email first; staff booking on a customer's behalf need not.
+      allow create: if signedIn() && ((isCustomer() && verified()) || isStaff()) && newJobOk();
 
       allow update:
         // office: assign / re-assign / progress / bill. Identity fields are frozen.
@@ -209,7 +218,7 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read: if signedIn() && (resource.data.customerId == uid() || isStaff());
       // The total is NOT re-priced from the catalogue (rules cannot loop): staff check it before marking the order paid.
-      allow create: if signedIn() && isCustomer() && newOrderOk();
+      allow create: if signedIn() && isCustomer() && verified() && newOrderOk();
       allow update: if isStaff() && changed().hasOnly(['fulfilment', 'payment', 'updatedAt'])
                     && request.resource.data.fulfilment in ['new', 'packed', 'out_for_delivery', 'delivered']
                     && request.resource.data.payment.status in ['pending', 'paid', 'failed', 'refunded']

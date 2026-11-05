@@ -32,4 +32,5 @@ export function nextDays(n: number): string[] {
 }
 
 export const ORDINAL = ['1st', '2nd', '3rd'];
-export const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
+/** Strict email check, shared with the Android app (core/contact.ts). */
+export { validEmail } from '@core/contact';
