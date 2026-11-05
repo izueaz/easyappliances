@@ -6,17 +6,25 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, verifyBeforeUpdateEmail, type User,
+  createUserWithEmailAndPassword, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signOut as fbSignOut, updatePassword, updateProfile, verifyBeforeUpdateEmail, type User,
 } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { nowNZ } from '@core/time';
 import type { Customer, Role } from '@shared/types';
 import { auth, db } from '../lib/firebase';
 
 export interface Session { user: User | null; role: Role | null; name: string; loading: boolean; blocked: string }
 
+export interface RegisterInput {
+  email: string; password: string; name: string; phone: string; address: string; suburb: string;
+  type: 'residential' | 'commercial'; smsUpdates: boolean;
+}
+
 interface AuthApi extends Session {
   signIn(email: string, password: string): Promise<Role>;
+  /** New customer account — the same records as the website's Register page (rules allow exactly these). */
+  register(input: RegisterInput): Promise<void>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<void>;
   changeLogin(input: { currentPassword: string; newEmail?: string; newPassword?: string }): Promise<{ emailLinkSentTo?: string; passwordChanged: boolean }>;
@@ -63,6 +71,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (profile?.exists() && profile.data().active === false) { await fbSignOut(auth); throw new Error(DEACTIVATED); }
       return roleOf(cred.user, true);
     },
+    async register(i) {
+      const cred = await createUserWithEmailAndPassword(auth, i.email.trim(), i.password);
+      await updateProfile(cred.user, { displayName: i.name });
+      const profile: Customer = {
+        name: i.name, email: i.email.trim(), phone: i.phone.trim(), address: i.address.trim(), suburb: i.suburb.trim(),
+        city: 'Auckland', postcode: '', type: i.type, since: nowNZ().slice(0, 10),
+        prefs: { push: i.smsUpdates, sms: i.smsUpdates, email: true },
+      };
+      await setDoc(doc(db, 'customers', cred.user.uid), profile);
+      await setDoc(doc(db, 'users', cred.user.uid), { email: cred.user.email ?? i.email.trim(), name: i.name, role: 'customer', active: true, createdAt: nowNZ() });
+      setS({ user: cred.user, role: 'customer', name: i.name, loading: false, blocked: '' });
+    },
     async signOut() { await fbSignOut(auth); },
     async resetPassword(email) { await sendPasswordResetEmail(auth, email.trim()); },
     async changeLogin({ currentPassword, newEmail, newPassword }) {
@@ -93,6 +113,9 @@ export function errorText(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
   if (code === 'permission-denied') return 'You don’t have permission to do that.';
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'That email and password don’t match an account.';
+  if (code === 'auth/email-already-in-use') return 'An account with this email already exists — sign in instead, or use “Forgot password?”.';
+  if (code === 'auth/weak-password') return 'Choose a longer password (at least 6 characters).';
+  if (code === 'auth/invalid-email') return 'Enter a valid email address.';
   if (code === 'auth/too-many-requests') return 'Too many attempts — wait a minute and try again.';
   if (code === 'unavailable' || code === 'auth/network-request-failed') return 'Can’t reach the server — check your connection and try again.';
   return e instanceof Error ? e.message : 'Something went wrong — please try again.';

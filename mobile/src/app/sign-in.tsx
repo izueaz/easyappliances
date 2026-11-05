@@ -48,6 +48,10 @@ export default function SignIn() {
           <Button title={busy ? 'Signing in…' : 'Sign in'} onPress={() => go(email, password)} busy={busy} />
           <Text onPress={forgot} accessibilityRole="link" style={{ fontFamily: font.semibold, color: colors.primary, textAlign: 'center', paddingVertical: 8 }}>Forgot password?</Text>
         </Card>
+        <Card>
+          <Body muted>New customer? Create a free account to book repairs and shop.</Body>
+          <Button variant="outline" title="Create an account" onPress={() => router.push('/register')} />
+        </Card>
         {USE_EMULATOR && (
           <Card>
             <Body muted>Emulator demo accounts (password Passw0rd!):</Body>
