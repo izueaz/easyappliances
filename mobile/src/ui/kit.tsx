@@ -1,6 +1,7 @@
 /** Small design-system components — React Native versions of the website's Button, Input, Banner and Card. */
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { COUNTRIES, countryOf, digitsOnly } from '@core/contact';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tone } from '../data/domain';
 import { useQueuedWrites } from '../data/live';
@@ -51,6 +52,45 @@ export function Field({ label, error, ...input }: TextInputProps & { label: stri
       <TextInput placeholderTextColor={colors.extraDark} accessibilityLabel={label} {...input}
         style={[s.input, error ? { borderColor: colors.bad } : null, input.style]} />
       {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Mobile number with the country code picked first (NZ +64 by default); digits only. Saved via makePhone() in core/contact. */
+export function PhoneField({ label = 'Mobile', iso, number, onChange, error }: {
+  label?: string; iso: string; number: string; onChange: (iso: string, number: string) => void; error?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const c = countryOf(iso);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={{ flexDirection: 'row', gap: space(1) }}>
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Country code ${c.name} ${c.dial}, change`}
+          style={[s.input, { justifyContent: 'center', paddingHorizontal: space(1.5) }, error ? { borderColor: colors.bad } : null]}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 16, color: colors.ink }}>{c.iso} {c.dial} ▾</Text>
+        </Pressable>
+        <TextInput placeholderTextColor={colors.extraDark} accessibilityLabel={label} value={number} placeholder="21 123 4567"
+          onChangeText={t => onChange(iso, digitsOnly(t))} keyboardType="number-pad" autoComplete="tel"
+          style={[s.input, { flex: 1 }, error ? { borderColor: colors.bad } : null]} />
+      </View>
+      {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(20,33,61,0.4)', justifyContent: 'center', padding: space(3) }} onPress={() => setOpen(false)}>
+          <View style={[s.card, { maxHeight: '80%' }]}>
+            <Text style={s.h2}>Country code</Text>
+            <ScrollView>
+              {COUNTRIES.map(x => (
+                <Pressable key={x.iso} accessibilityRole="button" onPress={() => { onChange(x.iso, number); setOpen(false); }}
+                  style={{ paddingVertical: space(1.5), flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ fontFamily: x.iso === iso ? font.semibold : font.regular, fontSize: 16, color: colors.ink }}>{x.name}</Text>
+                  <Text style={{ fontFamily: font.semibold, fontSize: 16, color: colors.primary }}>{x.dial}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { useStore } from '../data/store';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/kit';
 import { useToast } from '../ui/toast';
+import { VerifyEmailBanner } from '../ui/VerifyEmail';
 
 export function Logo({ dark = false, to = '/' }: { dark?: boolean; to?: string }) {
   return (
@@ -88,7 +89,7 @@ export function SiteShell() {
           {!user && <Link className="btn pri sm" to="/signin" style={{ textDecoration: 'none' }}>Sign in</Link>}
         </div>
       </div></header>
-      <main><Outlet /></main>
+      <main><VerifyEmailBanner /><Outlet /></main>
       <SiteFooter />
     </>
   );

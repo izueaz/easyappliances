@@ -1,9 +1,11 @@
 /* F03 Create account */
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { makePhone } from '@core/contact';
 import { firstName, validEmail } from '../../lib/format';
 import { useAuth } from '../../data/auth';
 import { Crumb, FieldError } from '../../ui/kit';
+import { PhoneInput } from '../../ui/PhoneInput';
 import { errorText, useToast } from '../../ui/toast';
 
 type Field = 'first' | 'last' | 'email' | 'phone' | 'address' | 'suburb' | 'password';
@@ -12,7 +14,7 @@ export default function Register() {
   const { user, register } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
-  const [d, setD] = useState({ type: 'residential' as 'residential' | 'commercial', first: '', last: '', email: '', phone: '', address: '', suburb: '', password: '', terms: true, sms: true });
+  const [d, setD] = useState({ type: 'residential' as 'residential' | 'commercial', first: '', last: '', email: '', iso: 'NZ', phone: '', address: '', suburb: '', password: '', terms: true, sms: true });
   const [e, setE] = useState<Partial<Record<Field | 'terms' | 'form', string>>>({});
   const [busy, setBusy] = useState(false);
   if (user && !busy) return <Navigate to="/dashboard" replace />;
@@ -31,7 +33,8 @@ export default function Register() {
     if (!d.first.trim()) err.first = 'Enter your first name';
     if (!d.last.trim()) err.last = 'Enter your last name';
     if (!validEmail(d.email)) err.email = 'Enter a valid email address';
-    if (d.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a mobile number so we can reach you';
+    const ph = makePhone(d.iso, d.phone);
+    if (ph.error) err.phone = ph.error;
     if (!d.address.trim()) err.address = 'Enter the address where appliances are serviced';
     if (d.password.length < 6) err.password = 'Use at least 6 characters';
     if (!d.terms) err.terms = 'Please accept the terms to continue';
@@ -40,8 +43,8 @@ export default function Register() {
     setBusy(true);
     try {
       const name = `${d.first.trim()} ${d.last.trim()}`;
-      await register({ email: d.email, password: d.password, name, phone: d.phone, address: d.address, suburb: d.suburb, type: d.type, smsUpdates: d.sms });
-      toast(`Welcome, ${firstName(name)}`);
+      await register({ email: d.email, password: d.password, name, phone: ph.phone ?? '', address: d.address, suburb: d.suburb, type: d.type, smsUpdates: d.sms });
+      toast(`Welcome, ${firstName(name)} — check your inbox to verify your email`, 'mail');
       nav('/dashboard', { replace: true });
     } catch (x) { setE({ form: errorText(x) }); setBusy(false); }
   };
@@ -56,7 +59,8 @@ export default function Register() {
         ))}</div>
         <div className="grid g2" style={{ gap: 12 }}>
           {fld('first', 'First name', 'text', 'given-name')}{fld('last', 'Last name', 'text', 'family-name')}
-          {fld('email', 'Email address', 'email', 'email')}{fld('phone', 'Mobile', 'tel', 'tel')}
+          {fld('email', 'Email address', 'email', 'email')}
+          <PhoneInput id="rg-phone" iso={d.iso} number={d.phone} onChange={(iso, phone) => setD(x => ({ ...x, iso, phone }))} error={e.phone} />
         </div>
         <div className="grid g2" style={{ gap: 12 }}>{fld('address', 'Service address', 'text', 'street-address')}{fld('suburb', 'Suburb')}</div>
         {fld('password', 'Choose a password', 'password', 'new-password')}

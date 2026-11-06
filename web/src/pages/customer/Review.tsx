@@ -15,7 +15,7 @@ import { BOOK_STEPS } from './Book';
 export default function Review() {
   const { draft: d, started, reset } = useBooking();
   const { me, settings } = useStore();
-  const { user } = useAuth();
+  const { user, verified } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
   const [busy, setBusy] = useState('');
@@ -77,7 +77,8 @@ export default function Review() {
           <label className="row" style={{ gap: 10, fontWeight: 400 }}><input type="checkbox" checked disabled style={{ width: 18, height: 18, accentColor: 'var(--primary)' }} /> I agree to the {money2(settings.callOutFee)} call-out &amp; diagnosis fee, payable after the repair.</label>
           <FieldError msg={error} />
           <div className="between"><Link className="btn out" to="/book" style={{ textDecoration: 'none' }}>Back</Link>
-            <button className="btn pri" onClick={submit} disabled={!!busy}>{busy || 'Submit request'}</button></div>
+            <button className="btn pri" onClick={submit} disabled={!!busy || !verified}>{busy || 'Submit request'}</button></div>
+          {!verified && <div className="banner warn"><Icon name="mail" size={18} /> Verify your email (see the message at the top of the page) to submit your request.</div>}
         </div>
         <div className="stack panel" style={{ gap: 20 }}><div className="card stack-sm"><h3>What happens next</h3>
           {next.map(([i, t, x]) => <div key={t} className="row" style={{ gap: 12, flexWrap: 'nowrap' }}><IBox icon={i} /><div><strong>{t}</strong><br /><span className="small muted">{x}</span></div></div>)}

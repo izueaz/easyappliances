@@ -53,6 +53,15 @@ admin sends a reset email, see section 6).
 Each person has a profile `users/{uid}` with their name, email, role (a display copy) and an **Active** flag.
 Switching **Active** off blocks the person everywhere (the security rules refuse them) and signs them out.
 
+**Email verification (customers).** When a customer registers (website or Android app), Firebase emails them a
+"verify your email" link. Until they open it, they can sign in and look around, but the security rules refuse their
+repair bookings and shop orders, and a banner offers **I've verified** and **Resend email**. Staff can still book a
+repair on a customer's behalf. Accounts created with `npm run user -- create` are unverified too; the person verifies
+the same way (or their address is confirmed when the owner runs `npm run user -- update … --email`).
+
+**Phone numbers** are saved with the country code, e.g. `+64 213301188` (picked from a list, NZ first; the leading 0 is
+dropped). Older local numbers such as `021 330 1188` stay valid until the customer edits them.
+
 ## 6. Someone is locked out — which option?
 
 | Situation | What to do |
@@ -61,6 +70,7 @@ Switching **Active** off blocks the person everywhere (the security rules refuse
 | Forgot their password and asks the office | 2. Admin › Settings › Users › **Send password reset email** (Firebase's own email). |
 | Lost access to their email, typo in the address, or a password must be set for them | 3. Owner runs `npm run user -- update <old email> --email <new email> --password --yes` — it asks for the new password privately, updates the profile, customer record and open jobs, and signs them out everywhere. |
 | Must be blocked (left the company, abuse) — or unblocked | 4. Admin › Settings › Users › **Active** switch (admins only; you cannot switch yourself off). |
+| Can sign in but can't book or order ("verify your email") | They open the link in the verification email (check spam), then click **I've verified**; **Resend email** sends a new link. |
 
 People change their own email or password under **Account settings › Change email / password** (staff/admin:
 Settings; technicians: My sign-in details). A new email is confirmed by a link and then synced to their profile.

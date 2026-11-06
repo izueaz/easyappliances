@@ -2,18 +2,19 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Switch, Text, View } from 'react-native';
+import { makePhone, validEmail } from '@core/contact';
 import { errorText, useAuth } from '../data/auth';
-import { Banner, Body, Button, Card, Field, H1, Row, Screen, Segmented, Small, Wordmark } from '../ui/kit';
+import { Banner, Body, Button, Card, Field, H1, PhoneField, Row, Screen, Segmented, Small, Wordmark } from '../ui/kit';
 import { colors, font } from '../ui/theme';
 
 type Key = 'first' | 'last' | 'email' | 'phone' | 'address' | 'suburb' | 'password';
 type Kind = 'residential' | 'commercial';
-const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 
 export default function Register() {
   const { user, register } = useAuth();
   const [d, setD] = useState({ first: '', last: '', email: '', phone: '', address: '', suburb: '', password: '' });
   const [type, setType] = useState<Kind>('residential');
+  const [iso, setIso] = useState('NZ');
   const [terms, setTerms] = useState(true);
   const [sms, setSms] = useState(true);
   const [e, setE] = useState<Partial<Record<Key | 'terms' | 'form', string>>>({});
@@ -27,7 +28,8 @@ export default function Register() {
     if (!d.first.trim()) err.first = 'Enter your first name';
     if (!d.last.trim()) err.last = 'Enter your last name';
     if (!validEmail(d.email)) err.email = 'Enter a valid email address';
-    if (d.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a mobile number so we can reach you';
+    const ph = makePhone(iso, d.phone);
+    if (ph.error) err.phone = ph.error;
     if (!d.address.trim()) err.address = 'Enter the address where appliances are serviced';
     if (d.password.length < 6) err.password = 'Use at least 6 characters';
     if (!terms) err.terms = 'Please accept the terms to continue';
@@ -35,7 +37,7 @@ export default function Register() {
     if (Object.keys(err).length) return;
     setBusy(true);
     try {
-      await register({ email: d.email, password: d.password, name: `${d.first.trim()} ${d.last.trim()}`, phone: d.phone,
+      await register({ email: d.email, password: d.password, name: `${d.first.trim()} ${d.last.trim()}`, phone: ph.phone ?? '',
         address: d.address, suburb: d.suburb, type, smsUpdates: sms });
       router.replace('/');
     } catch (x) { setE({ form: errorText(x) }); setBusy(false); }
@@ -61,7 +63,7 @@ export default function Register() {
           <Field label="Last name" value={d.last} onChangeText={set('last')} autoComplete="family-name" error={e.last} />
           <Field label="Email address" value={d.email} onChangeText={set('email')} autoCapitalize="none" autoComplete="email"
             keyboardType="email-address" placeholder="you@example.com" error={e.email} />
-          <Field label="Mobile" value={d.phone} onChangeText={set('phone')} autoComplete="tel" keyboardType="phone-pad" error={e.phone} />
+          <PhoneField iso={iso} number={d.phone} onChange={(c, n) => { setIso(c); set('phone')(n); }} error={e.phone} />
           <Field label="Service address" value={d.address} onChangeText={set('address')} autoComplete="street-address" error={e.address} />
           <Field label="Suburb" value={d.suburb} onChangeText={set('suburb')} />
           <Field label="Choose a password" value={d.password} onChangeText={set('password')} secureTextEntry autoComplete="new-password" error={e.password} />

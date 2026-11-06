@@ -67,10 +67,18 @@ test('office confirms the payment (stock goes down) and dispatches the order', a
 });
 
 test('a new customer can register and lands on their dashboard', async ({ page }) => {
+  const email = `test.${Date.now()}@example.com`;
   await page.goto('/register');
   await page.getByLabel('First name').fill('Test');
   await page.getByLabel('Last name').fill('Customer');
-  await page.getByLabel('Email address').fill(`test.${Date.now()}@example.com`);
+  // a strict email check and an international phone (country code first)
+  await page.getByLabel('Email address').fill('123456789');
+  await page.getByLabel('Mobile', { exact: true }).fill('123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('Enter a valid email address')).toBeVisible();
+  await expect(page.getByText(/A New Zealand number has 8–10 digits after \+64/)).toBeVisible();
+  await page.getByLabel('Email address').fill(email);
+  await expect(page.getByLabel('Country code')).toHaveValue('NZ');
   await page.getByLabel('Mobile', { exact: true }).fill('021 000 1111');
   await page.getByLabel('Service address').fill('1 Queen Street');
   await page.getByLabel('Suburb').fill('Auckland Central');
@@ -78,6 +86,20 @@ test('a new customer can register and lands on their dashboard', async ({ page }
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Kia ora, Test' })).toBeVisible();
   await expect(page.getByText('No active jobs.')).toBeVisible();
+
+  // Not verified yet: the banner shows and bookings are held back until the link in the email is opened.
+  const banner = page.getByTestId('verify-email');
+  await expect(banner).toContainText(email);
+  await banner.getByRole('button', { name: 'I’ve verified' }).click();
+  await expect(page.getByText(/Not verified yet/)).toBeVisible();
+  // Open the verification link the Auth emulator "sent", then confirm in the app.
+  const codes = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/easy-appliances-dev/oobCodes')).json() as { oobCodes: Array<{ email: string; requestType: string; oobLink: string }> };
+  const link = codes.oobCodes.filter(c => c.email === email && c.requestType === 'VERIFY_EMAIL').pop();
+  expect(link, 'a verification email was sent').toBeTruthy();
+  await fetch(link!.oobLink);
+  await banner.getByRole('button', { name: 'I’ve verified' }).click();
+  await expect(page.getByText('Email verified — thank you')).toBeVisible();
+  await expect(banner).toBeHidden();
 });
 
 test('signed-out visitors are sent to sign in and brought back', async ({ page }) => {

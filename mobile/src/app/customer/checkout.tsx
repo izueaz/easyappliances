@@ -7,15 +7,17 @@ import { money } from '@core/time';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { errorText } from '../../data/auth';
+import { errorText, useAuth } from '../../data/auth';
 import { useCustomer } from '../../data/customer';
 import { productImg } from '../../data/domain';
 import { openPayment } from '../../lib/pay';
-import { Banner, Body, Button, Card, Field, H1, H2, Loading, Row, Screen, Small } from '../../ui/kit';
+import { makePhone, splitPhone } from '@core/contact';
+import { Banner, Body, Button, Card, Field, H1, H2, Loading, PhoneField, Row, Screen, Small } from '../../ui/kit';
+import { VerifyEmailCard } from '../../ui/VerifyEmail';
 import { colors, font, radius, space } from '../../ui/theme';
 
 type Option = 'standard' | 'express' | 'collect';
-interface Form { name: string; phone: string; address: string; suburb: string; postcode: string; option: Option; install: boolean }
+interface Form { name: string; iso: string; phone: string; address: string; suburb: string; postcode: string; option: Option; install: boolean }
 
 export default function Checkout() {
   const { me, products, settings, cart } = useCustomer();
@@ -24,7 +26,9 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/customer/shop'));
   const m = me.data;
-  const form: Form = d ?? { name: m?.name ?? '', phone: m?.phone ?? '', address: m?.address ?? '', suburb: m?.suburb ?? '', postcode: m?.postcode ?? '', option: 'standard', install: false };
+  const { verified } = useAuth();
+  const saved = splitPhone(m?.phone);
+  const form: Form = d ?? { name: m?.name ?? '', iso: saved.iso, phone: saved.number, address: m?.address ?? '', suburb: m?.suburb ?? '', postcode: m?.postcode ?? '', option: 'standard', install: false };
   const set = (patch: Partial<Form>) => setD({ ...form, ...patch });
 
   if (products.loading || settings.loading) return <Loading />;
@@ -52,7 +56,8 @@ export default function Checkout() {
   const place = async () => {
     const err: typeof e = {};
     if (!form.name.trim()) err.name = 'Enter the name for delivery';
-    if (form.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a contact number';
+    const ph = makePhone(form.iso, form.phone);
+    if (ph.error) err.phone = ph.error;
     if (form.option !== 'collect' && !form.address.trim()) err.address = 'Enter a delivery address';
     for (const l of lines) if (l.qty > l.p!.stock) err.form = `Only ${l.p!.stock} ${l.p!.name} left — update your cart.`;
     setE(err);
@@ -101,7 +106,7 @@ export default function Checkout() {
       <Card>
         <H2>Delivery details</H2>
         <Field label="Full name" value={form.name} onChangeText={name => set({ name })} autoComplete="name" error={e.name} />
-        <Field label="Mobile" value={form.phone} onChangeText={phone => set({ phone })} keyboardType="phone-pad" autoComplete="tel" error={e.phone} />
+        <PhoneField iso={form.iso} number={form.phone} onChange={(iso, phone) => set({ iso, phone })} error={e.phone} />
         <Small muted={false}>Delivery option</Small>
         {OPTIONS.map(([k, t, x, pr]) => (
           <Pressable key={k} onPress={() => set({ option: k })} accessibilityRole="radio" accessibilityState={{ checked: form.option === k }}
@@ -136,7 +141,8 @@ export default function Checkout() {
         <Small>Includes GST of {money(total * 3 / 23)}</Small>
         <Banner>Test mode: you’ll pay on Stripe’s secure page with card 4242 4242 4242 4242, any future expiry and any CVC. No real money is taken. Our office confirms your payment, then packs your order.</Banner>
         {e.form ? <Banner tone="bad">{e.form}</Banner> : null}
-        <Button title={`Place order · ${money(total)}`} onPress={() => void place()} busy={busy} disabled={!m} />
+        <VerifyEmailCard />
+        <Button title={`Place order · ${money(total)}`} onPress={() => void place()} busy={busy} disabled={!m || !verified} />
       </Card>
     </Screen>
   );
