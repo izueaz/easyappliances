@@ -2,11 +2,11 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Switch, Text, View } from 'react-native';
+import { makePhone, validEmail } from '@core/contact';
 import { errorText, useAuth } from '../data/auth';
-import { Banner, Body, Button, Card, Chips, Field, H1, Row, Screen, Small, Wordmark } from '../ui/kit';
+import { Banner, Body, Button, Card, Chips, Field, H1, PhoneField, Row, Screen, Small, Wordmark } from '../ui/kit';
 import { colors, font } from '../ui/theme';
 
-const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 const safeNext = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '');
 type Type = 'residential' | 'commercial';
 
@@ -16,6 +16,7 @@ export default function SignUp() {
   const dest = safeNext(next);
   const [d, setD] = useState({ type: 'residential' as Type, first: '', last: '', email: '', phone: '', address: '', suburb: '', password: '', terms: true, sms: true });
   const [e, setE] = useState<{ first?: string; last?: string; email?: string; phone?: string; address?: string; password?: string; terms?: string; form?: string }>({});
+  const [iso, setIso] = useState('NZ');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -23,7 +24,8 @@ export default function SignUp() {
     if (!d.first.trim()) err.first = 'Enter your first name';
     if (!d.last.trim()) err.last = 'Enter your last name';
     if (!validEmail(d.email)) err.email = 'Enter a valid email address';
-    if (d.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a mobile number so we can reach you';
+    const ph = makePhone(iso, d.phone);
+    if (ph.error) err.phone = ph.error;
     if (!d.address.trim()) err.address = 'Enter the address where appliances are serviced';
     if (d.password.length < 6) err.password = 'Use at least 6 characters';
     if (!d.terms) err.terms = 'Please accept the terms to continue';
@@ -32,7 +34,7 @@ export default function SignUp() {
     setBusy(true);
     try {
       const name = `${d.first.trim()} ${d.last.trim()}`;
-      await register({ email: d.email, password: d.password, name, phone: d.phone, address: d.address, suburb: d.suburb, type: d.type, smsUpdates: d.sms });
+      await register({ email: d.email, password: d.password, name, phone: ph.phone ?? '', address: d.address, suburb: d.suburb, type: d.type, smsUpdates: d.sms });
       router.replace((dest || '/customer') as Href);
     } catch (x) {
       setE({ form: errorText(x) });
@@ -54,7 +56,7 @@ export default function SignUp() {
             <View style={{ flex: 1 }}><Field label="Last name" value={d.last} onChangeText={last => setD({ ...d, last })} autoComplete="family-name" error={e.last} /></View>
           </Row>
           <Field label="Email address" value={d.email} onChangeText={email => setD({ ...d, email })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" error={e.email} />
-          <Field label="Mobile" value={d.phone} onChangeText={phone => setD({ ...d, phone })} keyboardType="phone-pad" autoComplete="tel" error={e.phone} />
+          <PhoneField iso={iso} number={d.phone} onChange={(c, n) => { setIso(c); setD({ ...d, phone: n }); }} error={e.phone} />
           <Row style={{ flexWrap: 'nowrap' }}>
             <View style={{ flex: 2 }}><Field label="Service address" value={d.address} onChangeText={address => setD({ ...d, address })} autoComplete="street-address" error={e.address} /></View>
             <View style={{ flex: 1 }}><Field label="Suburb" value={d.suburb} onChangeText={suburb => setD({ ...d, suburb })} /></View>

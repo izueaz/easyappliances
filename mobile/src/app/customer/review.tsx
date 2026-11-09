@@ -9,10 +9,11 @@ import { errorText, useAuth } from '../../data/auth';
 import { useCustomer } from '../../data/customer';
 import { ORDINAL } from '../../data/domain';
 import { Banner, Body, Button, Card, H1, H2, Loading, Row, Screen, Small } from '../../ui/kit';
+import { VerifyEmailCard } from '../../ui/VerifyEmail';
 import { colors, radius, space } from '../../ui/theme';
 
 export default function Review() {
-  const { user } = useAuth();
+  const { user, verified } = useAuth();
   const { draft: d, resetDraft, me, settings } = useCustomer();
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -79,7 +80,8 @@ export default function Review() {
 
       <Banner>By submitting you agree to the {money(settings.data?.callOutFee ?? 89)} call-out & diagnosis fee, payable after the repair. A deposit may be requested if parts need ordering.</Banner>
       {error ? <Banner tone="bad">{error}</Banner> : null}
-      <Button title={busy || 'Submit request'} busy={!!busy} onPress={() => void submit()} />
+      <VerifyEmailCard />
+      <Button title={busy || 'Submit request'} busy={!!busy} disabled={!verified} onPress={() => void submit()} />
       {busy ? <Small>{busy}</Small> : null}
     </Screen>
   );

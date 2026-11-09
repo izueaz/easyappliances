@@ -13,7 +13,9 @@ after(() => env.cleanup());
 
 const AT = '2026-10-10T09:00:00+13:00';
 const SLOT = { date: '2026-10-12', window: '8:00 – 10:00 am' };
-const as = (uid, role) => env.authenticatedContext(uid, role ? { role } : {}).firestore();
+// Every test user has a verified sign-in email unless a test says otherwise (see the verification tests).
+const as = (uid, role) => env.authenticatedContext(uid, { ...(role ? { role } : {}), email: `${uid}@x.nz`, email_verified: true }).firestore();
+const unverified = (uid, role) => env.authenticatedContext(uid, { ...(role ? { role } : {}), email: `${uid}@x.nz`, email_verified: false }).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 const entry = (status, by = 'Test') => ({ status, at: AT, by });
 
@@ -146,7 +148,7 @@ test('booking: input limits — fault length, 1–3 slots, ≤ 10 photos matchin
   await assertFails(createJob(c, 'l5', job({ photoCount: 5 })));                              // 2 urls but count 5
 });
 test('booking: a customer may copy only their own sign-in email onto the job', async () => {
-  const sarah = env.authenticatedContext('sarah', { email: 's@x.nz' }).firestore();
+  const sarah = env.authenticatedContext('sarah', { email: 's@x.nz', email_verified: true }).firestore();
   await assertSucceeds(createJob(sarah, 'em1', job({ customerEmail: 's@x.nz' })));
   // em1 moved the counter to 1050, so this one is correctly numbered — only the email is wrong
   await assertFails(createJob(sarah, 'em2', job({ jobNo: 'EA-1050', customerEmail: 'victim@x.nz' }), 1051));
@@ -271,13 +273,39 @@ test('internal notes: office and the assigned technician read and write them', a
 
 // ---------------------------------------------------------------- customers collection
 test('customer profile: create own, no extra fields, cannot re-type themselves', async () => {
-  const profile = { name: 'New', email: 'n@x.nz', phone: '021', prefs: { push: true, sms: true, email: true } };
-  await assertSucceeds(setDoc(doc(as('newbie'), 'customers/newbie'), profile));
-  await assertFails(setDoc(doc(as('newbie2'), 'customers/someoneelse'), profile));
-  await assertFails(setDoc(doc(as('newbie3'), 'customers/newbie3'), { ...profile, role: 'admin' }));
-  await assertSucceeds(updateDoc(doc(as('sarah'), 'customers/sarah'), { phone: '029' }));
+  const profile = (uid) => ({ name: 'New', email: `${uid}@x.nz`, phone: '+64 213301188', prefs: { push: true, sms: true, email: true } });
+  await assertSucceeds(setDoc(doc(as('newbie'), 'customers/newbie'), profile('newbie')));
+  await assertFails(setDoc(doc(as('newbie2'), 'customers/someoneelse'), profile('newbie2')));
+  await assertFails(setDoc(doc(as('newbie3'), 'customers/newbie3'), { ...profile('newbie3'), role: 'admin' }));
+  await assertSucceeds(updateDoc(doc(as('sarah'), 'customers/sarah'), { phone: '+64 291234567' }));
   await assertFails(updateDoc(doc(as('sarah'), 'customers/sarah'), { type: 'commercial' }));
-  await assertFails(updateDoc(doc(as('ben'), 'customers/sarah'), { phone: '029' }));
+  await assertFails(updateDoc(doc(as('ben'), 'customers/sarah'), { phone: '+64 291234567' }));
+});
+
+test('customer profile: the email must be the sign-in email and the phone must be international (+code number)', async () => {
+  const profile = (uid, over = {}) => ({ name: 'New', email: `${uid}@x.nz`, phone: '+64 213301188', prefs: { push: true, sms: true, email: true }, ...over });
+  await assertSucceeds(setDoc(doc(as('newbie'), 'customers/newbie'), profile('newbie')));
+  await assertSucceeds(setDoc(doc(as('aussie'), 'customers/aussie'), profile('aussie', { phone: '+61 412345678' })));
+  // the same profile with only the phone wrong is refused: digits only, local format, missing code or number, dashes, a number
+  for (const phone of ['123456789', '021 330 1188', '64 213301188', '+64', '+64 12', '+64 21-330-1188', '+0 213301188', 213301188])
+    await assertFails(setDoc(doc(as('np'), 'customers/np'), profile('np', { phone })));
+  // ...or with only the email wrong (not the address they signed in with)
+  await assertFails(setDoc(doc(as('ne'), 'customers/ne'), profile('ne', { email: '123456789' })));
+  await assertFails(setDoc(doc(as('ne'), 'customers/ne'), profile('ne', { email: 'someone.else@x.nz' })));
+  // editing: a new phone must be international; an older local number does not block other changes
+  await assertFails(updateDoc(doc(as('sarah'), 'customers/sarah'), { phone: '123456789' }));
+  await assertSucceeds(updateDoc(doc(as('sarah'), 'customers/sarah'), { name: 'Sarah M' }));
+  await assertSucceeds(updateDoc(doc(as('sarah'), 'customers/sarah'), { phone: '+61 412345678' }));
+});
+
+test('verified email: a customer must verify before booking or ordering; staff may still book on their behalf', async () => {
+  // identical writes — only the email_verified flag differs, so the denial is for that reason
+  await assertFails(createJob(unverified('sarah'), 'jv', job()));
+  await assertFails(createJob(env.authenticatedContext('sarah', {}).firestore(), 'jv', job()));   // no flag at all
+  await assertFails(createOrder(unverified('sarah'), 'ov', order()));
+  await assertSucceeds(createJob(as('sarah'), 'jv', job()));
+  await assertSucceeds(createOrder(as('sarah'), 'ov', order()));
+  await assertSucceeds(createJob(unverified('mere', 'staff'), 'jw', job({ jobNo: 'EA-1050' }), 1051));
 });
 
 // ---------------------------------------------------------------- shop

@@ -2,14 +2,14 @@
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { validEmail } from '@core/contact';
 import { errorText, useAuth } from '../data/auth';
 import { USE_EMULATOR } from '../lib/env';
 import { Banner, Body, Button, Card, Field, H1, Screen, Wordmark } from '../ui/kit';
 import { colors, font } from '../ui/theme';
 
-const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 const safeNext = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '');
-const DEMO: [string, string][] = [['Technician · James', 'james@easyappliances.test'], ['Customer · Sarah', 'sarah.m@example.com'], ['Office · Mere', 'mere@easyappliances.test']];
+const DEMO: [string, string][] = [['Technician A James', 'james@easyappliances.test'], ['Customer A Sarah', 'sarah.m@example.com'], ['Office A Mere', 'mere@easyappliances.test']];
 
 export default function SignIn() {
   const { user, role, signIn, resetPassword, blocked } = useAuth();

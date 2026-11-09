@@ -10,6 +10,7 @@ import { FUL, OPEN, STATUS, ago, firstName, jobTotal } from '../../data/domain';
 import { useMinuteTick, type WithId } from '../../data/live';
 import { Banner, Body, Button, Card, H1, H2, Loading, Pill, Row, Screen, Small, SyncBanner, Wordmark } from '../../ui/kit';
 import { colors, font, radius, space } from '../../ui/theme';
+import { VerifyEmailCard } from '../../ui/VerifyEmail';
 
 export default function CustomerHome() {
   const { name, signOut } = useAuth();
@@ -30,6 +31,7 @@ export default function CustomerHome() {
           {unread > 0 && <View style={st.badge}><Text style={st.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>}
         </Pressable>
       </Row>
+      <VerifyEmailCard />
       <View style={{ gap: 4 }}>
         <H1>Kia ora, {firstName(me.data?.name ?? name)}</H1>
         <Body muted>{jobs.loading ? 'Loading your jobs…' : `You have ${active.length} active job${active.length === 1 ? '' : 's'}${next ? ` and an appointment on ${dayLabel(next.confirmedSlot!.date)}` : ''}.`}</Body>

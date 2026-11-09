@@ -7,23 +7,26 @@ import { useStore } from '../../data/store';
 import { createPayment } from '../../services';
 import { BACKEND_MODE } from '../../lib/env';
 import { bg, productImg } from '../../lib/domain';
+import { makePhone, splitPhone } from '@core/contact';
 import { money, money2 } from '../../lib/format';
 import { Icon } from '../../ui/Icon';
 import { Crumb, FieldError, IBox, Stepper } from '../../ui/kit';
+import { PhoneInput } from '../../ui/PhoneInput';
 import { errorText, useToast } from '../../ui/toast';
 
 type Option = 'standard' | 'express' | 'collect';
 
 export default function Checkout() {
   const { me, products, settings: st } = useStore();
-  const { user, role } = useAuth();
+  const { user, role, verified } = useAuth();
   const cart = useCart();
   const nav = useNavigate();
   const toast = useToast();
-  const [d, setD] = useState<{ name: string; phone: string; address: string; suburb: string; postcode: string; option: Option; install: boolean } | null>(null);
+  const [d, setD] = useState<{ name: string; iso: string; phone: string; address: string; suburb: string; postcode: string; option: Option; install: boolean } | null>(null);
   const [e, setE] = useState<{ name?: string; phone?: string; address?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
-  const form = d ?? { name: me?.name ?? '', phone: me?.phone ?? '', address: me?.address ?? '', suburb: me?.suburb ?? '', postcode: me?.postcode ?? '', option: 'standard' as Option, install: false };
+  const saved = splitPhone(me?.phone);
+  const form = d ?? { name: me?.name ?? '', iso: saved.iso, phone: saved.number, address: me?.address ?? '', suburb: me?.suburb ?? '', postcode: me?.postcode ?? '', option: 'standard' as Option, install: false };
   const set = (patch: Partial<typeof form>) => setD({ ...form, ...patch });
 
   const lines = cart.lines.map(l => ({ ...l, p: products.find(p => p.id === l.productId) })).filter(l => l.p);
@@ -35,12 +38,13 @@ export default function Checkout() {
   const del = form.option === 'express' ? st.expressDelivery : form.option === 'standard' && sub < st.freeDeliveryOver ? 29 : 0;
   const inst = form.install ? st.installationFee : 0;
   const total = sub + del + inst;
-  const canOrder = !!user && role === 'customer';
+  const canOrder = !!user && role === 'customer' && verified;
 
   const place = async () => {
     const err: typeof e = {};
     if (!form.name.trim()) err.name = 'Enter the name for delivery';
-    if (form.phone.replace(/\D/g, '').length < 8) err.phone = 'Enter a contact number';
+    const ph = makePhone(form.iso, form.phone);
+    if (ph.error) err.phone = ph.error;
     if (form.option !== 'collect' && !form.address.trim()) err.address = 'Enter a delivery address';
     setE(err);
     if (Object.keys(err).length) return;
@@ -67,7 +71,7 @@ export default function Checkout() {
           <div className="card stack"><h3>Delivery details</h3>
             <div className="grid g2" style={{ gap: 12 }}>
               <label className="f" htmlFor="co-name">Full name<input className="in" id="co-name" autoComplete="name" value={form.name} onChange={ev => set({ name: ev.target.value })} /><FieldError msg={e.name} /></label>
-              <label className="f" htmlFor="co-phone">Mobile<input className="in" id="co-phone" autoComplete="tel" value={form.phone} onChange={ev => set({ phone: ev.target.value })} /><FieldError msg={e.phone} /></label>
+              <PhoneInput id="co-phone" iso={form.iso} number={form.phone} onChange={(iso, phone) => set({ iso, phone })} error={e.phone} />
             </div>
             <label className="f" htmlFor="co-address">Delivery address<input className="in" id="co-address" autoComplete="street-address" value={form.address} onChange={ev => set({ address: ev.target.value })} /><FieldError msg={e.address} /></label>
             <div className="grid g2" style={{ gap: 12 }}>
@@ -111,6 +115,7 @@ export default function Checkout() {
           <span className="small muted">Includes GST of {money2(total * 3 / 23)}</span>
           {!user && <div className="banner warn"><Icon name="user" size={18} /> <span>Please <Link to="/signin" state={{ next: '/checkout' }}>sign in</Link> to place your order.</span></div>}
           {user && role !== 'customer' && <div className="banner warn"><Icon name="user" size={18} /> Staff accounts can’t place shop orders.</div>}
+          {user && role === 'customer' && !verified && <div className="banner warn"><Icon name="mail" size={18} /> Verify your email (see the message at the top of the page) to place your order.</div>}
           <FieldError msg={e.form} />
           <button className="btn pri block" onClick={place} disabled={!canOrder || busy}>{busy ? 'Processing…' : `Place order · ${money2(total)}`}</button>
         </div>

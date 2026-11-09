@@ -59,12 +59,12 @@ export default function GetApp() {
     <section className="wrap page"><div className="grid g2" style={{ gap: 24, maxWidth: 960, margin: '0 auto', alignItems: 'start' }}>
       <div className="card stack no-print">
         <h1>The Easy Appliances app</h1>
-        <p>Book repairs with photos, track your technician live, pay securely and shop appliances — on your phone.</p>
+        <p className="muted">Book repairs with photos, track your technician live, pay securely and shop appliances?" on your phone.</p>
         {ios
-          ? <div className="banner info"><Icon name="phone" size={18} /> On iPhone, use the website for now — it does everything the app does.</div>
+          ? <div className="banner info"><Icon name="phone" size={18} /> On iPhone, use the website for now?" it does everything the app does.</div>
           : android
-            ? <div className="banner info"><Icon name="clock" size={18} /> The Android app download is being prepared. Use the website for now — it works on your phone too.</div>
-            : <div className="banner info"><Icon name="phone" size={18} /> The app is available for Android. On an iPhone or a computer, use the website — it does everything the app does.</div>}
+            ? <div className="banner info"><Icon name="clock" size={18} /> The Android app download is being prepared. Use the website for now?" it works on your phone too.</div>
+            : <div className="banner info"><Icon name="phone" size={18} /> The app is available for Android. On an iPhone or a computer, use the website?" it does everything the app does.</div>}
         <Link className="btn pri block" to="/" style={{ textDecoration: 'none' }}>Use the website</Link>
         {appUrl && <a className="btn out block" href={appUrl} style={{ textDecoration: 'none' }}>Android download link</a>}
         {iosUrl && <a className="btn out block" href={iosUrl} style={{ textDecoration: 'none' }}>iPhone / App Store link</a>}
@@ -74,8 +74,8 @@ export default function GetApp() {
         {qr ? <img src={qr} alt={`QR code for ${pageUrl}`} width={240} height={240} /> : <div style={{ width: 240, height: 240 }} />}
         <span className="small muted">{pageUrl.replace(/^https?:\/\//, '')}</span>
         <div className="stack-sm" style={{ width: '100%' }}>
-          <div>Point your phone’s camera at the code to get Easy Appliances.</div>
-          <div>Book, track and pay for repairs from anywhere.</div>
+          <div className="small">Point your Android phone?Ts camera at the code to install Easy Appliances.</div>
+          <div className="small muted">Book, track and pay for repairs from anywhere.</div>
         </div>
         <button className="btn out no-print" type="button" onClick={() => window.print()}><Icon name="qr" size={16} /> Print this card</button>
       </div>

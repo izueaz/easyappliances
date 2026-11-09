@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { errorText, useAuth } from '../data/auth';
 import { Banner, Body, Button, Card, Field, H1, Screen } from '../ui/kit';
 
-const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
+import { validEmail } from '@core/contact';
 const EMPTY = { current: '', email: '', password: '', confirm: '' };
 
 export default function Account() {
