@@ -1,7 +1,9 @@
 {
   "name": "easy-appliances",
   "private": true,
-  "engines": { "node": "20" },
+  "engines": {
+    "node": "20"
+  },
   "scripts": {
     "emulators": "firebase emulators:start",
     "emulators:blaze": "firebase emulators:start --config firebase.blaze.json",
@@ -15,5 +17,9 @@
   },
   "devDependencies": {
     "firebase-tools": "15.32.1"
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true,
+    "re2@1.24.0": true
   }
 }

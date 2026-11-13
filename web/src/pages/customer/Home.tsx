@@ -65,7 +65,7 @@ export default function Home() {
         <div className="hero-photo" style={{ aspectRatio: '1 / 1', background: '#B9CCE6' }}>
           <picture>
             <source srcSet="/img/hero-easy-appliances.webp" type="image/webp" />
-            <img src="/img/hero-easy-appliances.gif" width={600} height={600} fetchPriority="high"
+            <img src="/img/hero-easy-appliances.gif" width={600} height={600}
               alt="Easy Appliances — a washing machine, fridge and oven ready for repair"
               style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', borderRadius: 20 }} />
           </picture>
