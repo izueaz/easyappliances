@@ -9,7 +9,7 @@ import { Banner, Body, Button, Card, Field, H1, Screen, Wordmark } from '../ui/k
 import { colors, font } from '../ui/theme';
 
 const safeNext = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '');
-const DEMO: [string, string][] = [['Technician A James', 'james@easyappliances.test'], ['Customer A Sarah', 'sarah.m@example.com'], ['Office A Mere', 'mere@easyappliances.test']];
+const DEMO: [string, string][] = [['Technician A James', 'james@easyappliances.test'], ['Customer A Sarah', 'sarah.m@gmail.com'], ['Office A Mere', 'mere@easyappliances.test']];
 
 export default function SignIn() {
   const { user, role, signIn, resetPassword, blocked } = useAuth();

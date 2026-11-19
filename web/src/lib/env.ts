@@ -8,6 +8,7 @@ const e = import.meta.env;
 
 export const USE_EMULATOR = e.VITE_USE_EMULATOR === 'true';
 export const EMULATOR_HOST = e.VITE_EMULATOR_HOST || '127.0.0.1';
+export const EXPO_GO_URL = (e.VITE_EXPO_GO_URL || e.VITE_EXPO_URL || (USE_EMULATOR ? `exp://${EMULATOR_HOST}:8085` : '')).trim();
 export const BACKEND_MODE: BackendMode = e.VITE_BACKEND_MODE === 'blaze' ? 'blaze' : 'spark';
 export const FUNCTIONS_REGION = e.VITE_FUNCTIONS_REGION || 'australia-southeast1';
 
@@ -23,9 +24,6 @@ export const firebaseConfig = {
 export const cloudinary = { cloudName: e.VITE_CLOUDINARY_CLOUD_NAME ?? '', uploadPreset: e.VITE_CLOUDINARY_UPLOAD_PRESET ?? '' };
 export const emailjs = { publicKey: e.VITE_EMAILJS_PUBLIC_KEY ?? '', serviceId: e.VITE_EMAILJS_SERVICE_ID ?? '', templateId: e.VITE_EMAILJS_TEMPLATE_ID ?? '' };
 export const stripeLinks = { repair: e.VITE_STRIPE_LINK_REPAIR ?? '', shop: e.VITE_STRIPE_LINK_SHOP ?? '' };
-
-/** Temporary Expo Go tunnel URL for on-device previews; blank in normal builds. */
-export const EXPO_GO_URL = (e.VITE_EXPO_GO_URL ?? '').trim();
 
 /** ConfigError lives in /core (shared with the Android app). */
 import { ConfigError } from '@core/errors';

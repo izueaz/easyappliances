@@ -13,9 +13,15 @@ import { Platform } from 'react-native';
 import type { NotificationResponse } from 'expo-notifications';
 
 type NotificationsModule = typeof import('expo-notifications');
-const Notifications: NotificationsModule | null = Constants.executionEnvironment === ExecutionEnvironment.StoreClient ? null
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  : require('expo-notifications');
+let Notifications: NotificationsModule | null = null;
+if (Constants.executionEnvironment !== ExecutionEnvironment.StoreClient) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    Notifications = require('expo-notifications');
+  } catch (e) {
+    console.warn('[notify] notifications unavailable', e);
+  }
+}
 
 const CHANNEL = 'job-updates';
 

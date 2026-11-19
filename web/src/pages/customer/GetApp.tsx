@@ -12,6 +12,7 @@ import { db } from '../../lib/firebase';
 import { EXPO_GO_URL } from '../../lib/env';
 import { Icon } from '../../ui/Icon';
 import { Loading } from '../../ui/kit';
+import { ExpoQrCards } from './ExpoQrCards';
 
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -21,7 +22,6 @@ export default function GetApp() {
   const [appUrl, setAppUrl] = useState<string | null>(null);   // null = still loading
   const [iosUrl, setIosUrl] = useState<string | null>(null);
   const [qr, setQr] = useState('');
-  const [previewQr, setPreviewQr] = useState('');
   const pageUrl = `${window.location.origin}/app`;
   const android = isAndroid();
   const ios = isIOS();
@@ -40,11 +40,6 @@ export default function GetApp() {
   useEffect(() => {
     QRCode.toDataURL(pageUrl, { width: 480, margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } }).then(setQr).catch(() => setQr(''));
   }, [pageUrl]);
-  useEffect(() => {
-    if (!EXPO_GO_URL) return;
-    QRCode.toDataURL(EXPO_GO_URL, { width: 480, margin: 1, color: { dark: '#14213D', light: '#FFFFFF' } }).then(setPreviewQr).catch(() => setPreviewQr(''));
-  }, []);
-
   if (appUrl === null || iosUrl === null || (android && appUrl) || (ios && iosUrl)) return (
     <section className="wrap page"><div className="card stack" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center' }}>
       {appUrl === null || iosUrl === null ? <Loading /> : <>
@@ -81,12 +76,12 @@ export default function GetApp() {
       </div>
     </div>
     {EXPO_GO_URL && (
-      <div className="card stack no-print" style={{ maxWidth: 520, margin: '24px auto 0', alignItems: 'center', textAlign: 'center' }} data-testid="expo-go-card">
+      <div className="card stack no-print" style={{ maxWidth: 760, margin: '24px auto 0', alignItems: 'center', textAlign: 'center' }} data-testid="expo-go-card">
         <span className="over">Developer preview</span>
         <strong>Open in Expo Go</strong>
-        {previewQr ? <img src={previewQr} alt={`Expo Go QR code for ${EXPO_GO_URL}`} width={240} height={240} /> : <div style={{ width: 240, height: 240 }} />}
+        <ExpoQrCards url={EXPO_GO_URL} />
         <span className="small muted" style={{ wordBreak: 'break-all' }}>{EXPO_GO_URL}</span>
-        <p className="small muted">Temporary: this works only while the development tunnel is running. Scan with Expo Go on Android or iPhone.</p>
+        <p className="small muted">Scan with Expo Go on Android or iPhone while the Expo server is running in LAN mode.</p>
         <a className="btn out" href={EXPO_GO_URL} style={{ textDecoration: 'none' }}>Open in Expo Go</a>
       </div>
     )}
