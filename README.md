@@ -26,7 +26,7 @@ docs/data-model.md       collections, who reads/writes, job lifecycle, notificat
 docs/admin-guide.md          accounts, roles, locked-out users, recording payments (owner/admins)
 docs/mobile-integration.md   the Android app: structure, screens, payments, notifications, build & share
 docs/android-roadmap.md      how the Android app was planned and built (phases, decisions)
-CLAUDE.md                context for Claude Code / VS Code (start here)
+
 web/                     React app scaffold + src/services (spark | blaze) — see web/README.md
 core/                    shared app logic (Spark services, Backend contract, alerts, time) — used by web and mobile
 mobile/                  Android app (Expo, technician + customer) — see docs/mobile-integration.md
